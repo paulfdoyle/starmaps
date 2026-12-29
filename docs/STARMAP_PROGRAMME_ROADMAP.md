@@ -21,7 +21,9 @@ StarMap is a multiscale scientific atlas and interactive learning platform, from
 | Stellar mapping | Existing StarMap stellar work; Gaia, stellar cross-identification, quality-filtered distances and photometry |
 | Interstellar medium | [Dust Integration](STARMAP_DUST_INTEGRATION_PLAN.md): extinction, dust and gas models |
 | Extragalactic and cosmological mapping | [Cosmological Mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md): galaxies, distance, cosmic structures and lookback time |
-| Education and scientific experimentation | Cross-cutting layer: Junior Cycle, Leaving Certificate, Transition Year, undergraduate and advanced study, general adult learners |
+| Education and scientific experimentation | [Lesson library](STARMAP_LESSON_LIBRARY.md): 19 proposed activities across Junior Cycle, Leaving Certificate, Transition Year, university and general adult learners |
+| Interaction design | [UX/UI design specification](STARMAP_UX_UI_DESIGN_SPECIFICATION.md): shared interface and profile-specific screen blueprints, accessibility and performance |
+| Observatory exhibition / outreach | [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md): proposed Cork-based public kiosk, ambient display, presenter and school workshop profiles |
 
 The current repository README identifies a Python-first BCO1 demo, with active data under data/processed and core package under src/starmaps. The Mars rover simulation is reported to be under development; its implementation and location have not been established in this review. Identify its integration interface and reuse it.
 
@@ -79,6 +81,8 @@ The Irish curriculum mapping is an initial, versioned alignment to official outc
 4. **Education expansion:** teacher-reviewed Irish curriculum content, independent practice, university data exercises, adult tours. Add optional AI only after deterministic scene and scientific services exist.
 5. **Scale:** expand mission archives, Gaia, dust surveys, DESI and Euclid incrementally, benchmark streaming, validate provenance and coverage, and build out quantitative and advanced learning content.
 
+In parallel with steps 1–3, prototype the public kiosk and presenter profiles using cached approved scenes and test them with BCO staff. A first installation requires a venue discovery/site survey and approval; flat-screen operation should precede any dome integration. The lesson library assigns P0/P1/P2 priorities; the UX/UI and BCO plans define pilot targets and operational gates.
+
 No dates, staffing or technology commitments have been assumed. Treat these phases as proposed sequencing, not a reason to interrupt the current rover development.
 
 ## 7. Programme-level quality gates
@@ -91,3 +95,11 @@ No dates, staffing or technology commitments have been assumed. Treat these phas
 - Real measured interaction latency, loading time, memory and storage targets on agreed devices.
 - Safe, constrained optional AI controls; no dependency on AI for core navigation, measurements or learning activities.
 - No changes to existing application code or datasets are part of this documentation review.
+
+## 8. Education and BCO delivery detail
+
+- [Lesson library](STARMAP_LESSON_LIBRARY.md): detailed timed teaching/lab plans, audience, proposed Irish curriculum links, original questions, expected evidence, source requirements and public adaptations.
+- [UX/UI design specification](STARMAP_UX_UI_DESIGN_SPECIFICATION.md): original visual direction, seven screen wireframes, interaction and accessible fallback contracts, and proposed UX/performance metrics.
+- [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md): venue-specific public kiosk, ambient and presenter modes, flagship real-route Mars experience, 20-minute show plus Q&A cue plan, school integration and installation/operations/acceptance roadmap.
+
+These are design-stage companion documents, not implemented screens, reviewed lesson releases or an approved exhibition. Prioritise a small end-to-end experience using validated scientific fixtures, reusable existing components and appropriate teacher/BCO review before expanding the catalogue.

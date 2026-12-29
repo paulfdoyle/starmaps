@@ -175,3 +175,7 @@ A quantitative lab should compare apparent flux before and after integrated exti
 For Gaia DR4, preserve the J2017.5 astrometric reference epoch, standard errors and relevant quality information. Avoid blindly inverting low-significance or negative parallaxes. Use justified distance estimates and uncertainty propagation; not all catalogue entries permit accurate 3D positioning.
 
 Provide data exports, model assumptions and source citations for each experiment; make the scientific model usable independently of the optional AI tutor. See the [programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) for shared contracts.
+
+## 12. Detailed learning and exhibition links
+
+The [lesson library](STARMAP_LESSON_LIBRARY.md) includes U-03 (Dust and radiative attenuation), LC-03 (Light, spectra and invisible worlds), and AD-02 (From Cork to the cosmic web). The [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md) uses a dust scene in the guided scale journey with persistent observed/inferred/modelled labels; start with validated local snapshots or a cached reduced-resolution volume. The [UX/UI design](STARMAP_UX_UI_DESIGN_SPECIFICATION.md) specifies uncertainty, provenance, accessible legends and no-data masks. These are proposed delivery requirements rather than implemented or reviewed exhibits.

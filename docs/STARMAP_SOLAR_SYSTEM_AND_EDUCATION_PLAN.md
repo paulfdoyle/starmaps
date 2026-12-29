@@ -2,7 +2,7 @@
 
 **Status:** Proposed architecture and roadmap; builds on the Mars rover simulation already being developed.  
 **Reviewed:** December 2026  
-**Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Dust integration](STARMAP_DUST_INTEGRATION_PLAN.md) · [Cosmological mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md)
+**Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Dust integration](STARMAP_DUST_INTEGRATION_PLAN.md) · [Cosmological mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md) · [Lesson library](STARMAP_LESSON_LIBRARY.md) · [UX/UI](STARMAP_UX_UI_DESIGN_SPECIFICATION.md) · [BCO exhibition](STARMAP_BCO_EXHIBITION_PLAN.md)
 
 ## 1. Purpose
 
@@ -187,3 +187,9 @@ These are proposed milestones; the existing rover effort can proceed in parallel
 - Maintain measurable performance, accessibility checks, data attribution and reproducibility. No large raw scientific assets in normal Git history.
 
 See the [programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) for shared priorities and the [cosmological plan](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md) and [dust plan](STARMAP_DUST_INTEGRATION_PLAN.md) for their domain-specific science.
+
+## 10. Detailed education and observatory delivery
+
+The [lesson library](STARMAP_LESSON_LIBRARY.md) adds nineteen proposed lessons, including Cork seasonal daylight, Moon phases, planetary gravity, real Mars rover replay, mission-count definitions, Kepler's law, satellite orbits, exoplanets and university rover geospatial engineering. Each has a timed learning sequence and expected evidence. See [UX/UI design](STARMAP_UX_UI_DESIGN_SPECIFICATION.md) for user workflows, and [BCO exhibition](STARMAP_BCO_EXHIBITION_PLAN.md) for unattended kiosk, ambient display, astronomer-led show and school workshop profiles.
+
+The BCO pilot should reuse the existing rover simulation and validated local data. Start with flat-screen output and approved cached content; confirm physical installation, accessibility, projection compatibility and staff approval before any deployment. Public profiles do not operate real observatory equipment or require an AI tutor.

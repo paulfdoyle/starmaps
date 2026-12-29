@@ -1,6 +1,6 @@
 # Starmaps
 
-Python-first star data visualization project. The current focus is migrating the initial BCO1 demo into a clean, professional repo structure.
+StarMap is a scientific visualisation and education project. **The initial production development target is a native Rust desktop application on the team's local machine.** The existing Python BCO1 demo is retained for reference and validation. Web migration and touchscreen deployment will be evaluated later. See the [native Rust development plan](docs/STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).
 
 ## Quick Start (BCO1)
 Run the BCO1 demo from the repo root:
@@ -26,4 +26,4 @@ The BCO1 demo uses:
 
 ## Interface design prototype
 
-[Open the high-fidelity design study](docs/ui-prototype/README.md) for Explorer, Education, Scientific, Missions, Rover, Experiments, BCO exhibition, Presenter and Audience views. The standalone HTML prototype uses local illustrative assets; it does not change the Python BCO1 demo.
+[Open the high-fidelity design study](docs/ui-prototype/README.md) for Explorer, Education, Scientific, Missions, Rover, Experiments, BCO exhibition, Presenter and Audience views. The standalone HTML prototype uses local illustrative assets and serves only as a visual and interaction reference for the native Rust implementation; it is not the production frontend.

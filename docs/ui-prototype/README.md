@@ -1,6 +1,6 @@
 # StarMap — high-fidelity interface prototype
 
-A self-contained visual and interaction design study for the StarMap programme. It lives alongside, not inside, the Python BCO1 implementation. No packages, build step, external fonts, API keys or online imagery are required to view it.
+A self-contained visual and interaction design study for the StarMap programme. **Reference only:** the production application is native Rust desktop first, not HTML/JavaScript. See the [native Rust development plan](../STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md). Web and touchscreen migration are optional later stages. It lives alongside, not inside, the Python BCO1 implementation. No packages, build step, external fonts, API keys or online imagery are required to view it.
 
 ## Open the prototype
 
@@ -34,7 +34,7 @@ The generated illustration assets are deliberately local. See [asset manifest](a
 
 ## Scientific and educational integration hand-off
 
-- Replace Explorer illustrations and demo timeline/layer tints with the current BCO1 renderer or a separate validated renderer adapter. Preserve selection/time/scale and source status; don't infer data coverage from artwork.
+- Use this Explorer layout as a native Rust design reference; connect the team's existing native renderer and verified data adapters rather than embedding this HTML. Preserve selection/time/scale and source status; don't infer data coverage from artwork.
 - Bind mission counts and rover waypoints to a versioned historical data source, and keep interpolated and hypothetical segments distinct. The illustrative route in this prototype must never be treated as actual Perseverance telemetry.
 - Replace synthetic scatter data with a quality-filtered catalogue fixture and uncertainties. The CSV is labelled synthetic.
 - Connect the learning flow to the [19 lesson plans](../STARMAP_LESSON_LIBRARY.md); these eight tiles are example entry points and the assessment is a generic placeholder.

@@ -4,6 +4,8 @@
 **Reference date:** December 2026  
 **Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Solar System/education](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md) · [Lesson library](STARMAP_LESSON_LIBRARY.md) · [UX/UI design](STARMAP_UX_UI_DESIGN_SPECIFICATION.md)
 
+**Implementation priority:** local native Rust desktop application first; BCO touchscreen and web delivery are later optional deployment profiles. Start any BCO demonstration with a staff-operated local flat display. See [native Rust development](STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).
+
 ## 1. Opportunity at BCO
 
 MTU Blackrock Castle Observatory (BCO), Cork, is a public science centre and active research observatory with education and outreach at its core. Its published visitor offer includes Ireland in Space, interactive exhibition experiences, guided Star Shows and school workshops. The Star Show normally uses a planetarium dome, with theatre substitution for some access or larger group needs; BCO describes a typical 20-minute show and 10-minute Q&A. Second-level activities include a Moon workshop, Modelling the Universe and the Transition Year Ups and Downs engineering workshop. These are existing offerings, not new activities we are claiming BCO has adopted.
@@ -192,7 +194,7 @@ Use existing development workstation and flat display. Demonstrate validated Cor
 
 ### Stage C — supervised pilot
 
-Deploy approved cached pack on agreed kiosk and/or theatre output. Test with public visitors and small school groups; observe accessibility and comprehension. Compare teacher feedback, usability observations and operational burden. Establish actual hardware/performance thresholds.
+After the native desktop demonstration and venue approval, deploy an approved cached pack on agreed theatre output and, only if separately approved, a later kiosk. Test with public visitors and small school groups; observe accessibility and comprehension. Compare teacher feedback, usability observations and operational burden. Establish actual hardware/performance thresholds.
 
 ### Stage D — exhibition readiness
 

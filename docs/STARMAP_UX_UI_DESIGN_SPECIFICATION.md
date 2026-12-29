@@ -3,6 +3,8 @@
 **Status:** Proposed interaction design, visual direction and acceptance criteria; not implemented or user-tested  
 **Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Lesson library](STARMAP_LESSON_LIBRARY.md) · [BCO exhibition](STARMAP_BCO_EXHIBITION_PLAN.md)
 
+**Implementation priority:** translate the designs into the existing native Rust desktop application, with keyboard/mouse first. The HTML study is reference-only. Web and public touch are later optional delivery profiles; see [native Rust development](STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).
+
 ## 1. Design intent
 
 StarMap should feel like a modern observatory instrument and an inviting science exhibition, not a dashboard full of tiny controls. Lead with the sky, the object, the landscape or the scientific evidence; reveal tools as the visitor needs them. Use a single recognisable visual language from a school tablet to a university workstation and a public gallery. Do not copy an existing proprietary astronomy application.
@@ -241,10 +243,10 @@ Conduct formative tests with public visitors, school learners/teachers, universi
 2. Create high-fidelity original mock-ups of the seven blueprint screens in relevant aspect ratios; review with BCO, educators and accessibility users.
 3. Prototype navigation and two pilot learning interactions with test fixtures.
 4. Build a reusable component library: object card, provenance marker, timeline, scale breadcrumb, compare view, graph/table, accessible control, lesson step, mission counter, route map and presentation queue.
-5. Implement responsive profiles; test desktop, tablet, public touch and theatre outputs separately.
+5. Implement and test the native desktop profile first. Evaluate native theatre output, and only later tablet/web/public-touch profiles, independently.
 6. Validate performance, accessibility, scientific clarity and visitor flow; release only reviewed content.
 
-No frontend framework or final visual artwork has been selected in this document. Keep public/gallery configuration independent from development environments. The existing Python-first code and rover implementation need technical review before committing to a renderer/UI framework.
+No frontend framework or final visual artwork has been selected in this document. Keep public/gallery configuration independent from development environments. Review the team's current native Rust renderer and rover integration before adopting any new UI/GPU toolkit. Preserve the Python BCO1 demo as reference.
 
 ## 10. References
 

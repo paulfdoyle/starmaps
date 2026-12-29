@@ -1,5 +1,10 @@
 # Repository Guidelines
 
+## Current development direction
+- Initial production work is native Rust desktop on the team's local development machine. Review the active local Rust workspace before moving or adding crates; the historical layout below may differ from the current main branch.
+- The HTML design study under `docs/ui-prototype/` is reference-only, not a production frontend. Web migration and touch/kiosk delivery are optional later decisions.
+- Follow [the native Rust development plan](docs/STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md); preserve the Python reference demo and existing rover work. Do not add a competing production frontend without approval.
+
 ## Project Structure & Module Organization
 - `python_scripts/`: primary Python code and utilities (e.g., `main.py`, `Astro3D.py`, `graphics.py`), plus performance experiments in `python_scripts/performance_testing_for_coordinate_conversions/` and `python_scripts/artifacts/`.
 - `datasets/`: JSON/CSV star and exoplanet data; many scripts read/write files here (e.g., `../datasets/updated_star_positions.csv`).

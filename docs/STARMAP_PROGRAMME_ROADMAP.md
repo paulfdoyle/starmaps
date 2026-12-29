@@ -1,6 +1,6 @@
 # StarMap — Integrated Programme Roadmap
 
-**Status:** Proposed programme architecture and documentation review  
+**Status:** Native Rust desktop first; web migration and touch deployment deferred. See the [native development plan](STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).  
 **Reviewed:** December 2026
 
 ## 1. Vision and design principles
@@ -25,7 +25,7 @@ StarMap is a multiscale scientific atlas and interactive learning platform, from
 | Interaction design | [UX/UI design specification](STARMAP_UX_UI_DESIGN_SPECIFICATION.md): shared interface and profile-specific screen blueprints, accessibility and performance |
 | Observatory exhibition / outreach | [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md): proposed Cork-based public kiosk, ambient display, presenter and school workshop profiles |
 
-The current repository README identifies a Python-first BCO1 demo, with active data under data/processed and core package under src/starmaps. The Mars rover simulation is reported to be under development; its implementation and location have not been established in this review. Identify its integration interface and reuse it.
+The existing Python BCO1 demo is a reference implementation, with active data under data/processed and core package under src/starmaps. Initial production development is native Rust on the team's local machine; review the team's active Rust workspace before selecting or changing framework. The Mars rover simulation is reported to be under development; its implementation and location have not been established in this review. Identify its integration interface and reuse it.
 
 ## 3. Shared system architecture
 
@@ -81,9 +81,9 @@ The Irish curriculum mapping is an initial, versioned alignment to official outc
 4. **Education expansion:** teacher-reviewed Irish curriculum content, independent practice, university data exercises, adult tours. Add optional AI only after deterministic scene and scientific services exist.
 5. **Scale:** expand mission archives, Gaia, dust surveys, DESI and Euclid incrementally, benchmark streaming, validate provenance and coverage, and build out quantitative and advanced learning content.
 
-In parallel with steps 1–3, prototype the public kiosk and presenter profiles using cached approved scenes and test them with BCO staff. A first installation requires a venue discovery/site survey and approval; flat-screen operation should precede any dome integration. The lesson library assigns P0/P1/P2 priorities; the UX/UI and BCO plans define pilot targets and operational gates.
+In steps 1–3 prioritise native desktop development with keyboard and mouse; the HTML kiosk/presenter designs remain references. After the native scientific shell is stable, consider a staff-operated local flat-screen BCO demonstration; public touch kiosks and web migration are separate later decisions. A first installation requires a venue discovery/site survey and approval; flat-screen operation should precede any dome integration. The lesson library assigns P0/P1/P2 priorities; the UX/UI and BCO plans define pilot targets and operational gates.
 
-No dates, staffing or technology commitments have been assumed. Treat these phases as proposed sequencing, not a reason to interrupt the current rover development.
+Rust and local native desktop are the committed initial direction. No dates, staffing, UI toolkit or later deployment technology commitments have been assumed. Treat these phases as proposed sequencing, not a reason to interrupt the current rover development.
 
 ## 7. Programme-level quality gates
 

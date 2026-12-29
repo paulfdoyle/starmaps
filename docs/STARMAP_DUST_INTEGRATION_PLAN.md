@@ -1,5 +1,7 @@
 # StarMap — Galactic Dust and Stellar Mapping
 
+**Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Solar System, Space Exploration and Education](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md) · [Cosmological mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md)
+
 ## 1. Objective
 
 Extend StarMap to incorporate scientifically derived three-dimensional maps of interstellar dust alongside its existing stellar database.
@@ -13,10 +15,10 @@ The system should distinguish between directly observed, scientifically inferred
 | Dataset | Purpose | Coverage |
 |---|---|---|
 | Gaia DR4 | Stellar positions, motion and properties | Approximately 2 billion high-quality sources |
-| Edenhofer 3D Dust Map | High-resolution local dust structures | 4,077 light-years, extended to 6,523 light-years |
+| Edenhofer 3D Dust Map | High-resolution local dust structures | Main map extends from about 69 pc (225 light-years) to 1.25 kpc (4,077 light-years); an extended version reaches 2 kpc (6,523 light-years). |
 | DECaPS 3D Dust Map | Deep Galactic dust structures | Up to 32,600 light-years in surveyed regions |
 | Bayestar19 | Complementary dust coverage | Approximately 75% of the sky |
-| Wang 2025 | General 3D extinction coverage | All-sky angular coverage |
+| Wang 2025 | General 3D extinction coverage | All-sky angular coverage; distance limits and reliability must be evaluated |
 | Planck | Integrated dust emission | Entire sky; no individual dust distances |
 | Galaxia / Besançon | Statistical stellar populations | Galactic-scale modelling |
 
@@ -40,7 +42,7 @@ Establish independent but interoperable data layers:
 - **Galactic structure layer:** Spiral arms, stellar clusters and Galactic morphology.
 - **Synthetic population layer:** Statistically generated stars in regions without sufficient observational data.
 
-All layers should use a common spatial reference system and support independent updates.
+All layers should declare their native coordinate reference system and use validated transformations into shared scene frames. Support independent updates and preserve units, epochs and uncertainty.
 
 ## 4. Data Processing
 
@@ -156,3 +158,20 @@ Use the Edenhofer Cartesian XYZ dataset (approximately 15.7 GB before processing
 
 Evaluate the proposed architecture and storage technologies against the existing StarMap implementation before committing to them. Review data licensing and attribution requirements before redistributing any scientific datasets.
 
+
+## 11. Education and scientific investigation
+
+The dust workstream contributes to StarMap's shared education and experiment architecture rather than implementing a separate teaching interface.
+
+| Audience | Module |
+|---|---|
+| Junior Cycle and general adult | Why stars appear dimmer, why dark clouds obscure the sky, and how infrared observations reveal otherwise hidden regions |
+| Leaving Certificate | Light intensity, wavelength-dependent absorption, inverse-square behaviour versus attenuation, graphing and uncertainty |
+| University | Extinction laws, optical depth, distance-dependent extinction, map resolution and selection effects, comparison to surveyed stellar photometry |
+| Advanced scientific | Quantify survey biases, compare competing extinction models and propagate distance/measurement uncertainty |
+
+A quantitative lab should compare apparent flux before and after integrated extinction along a defined line of sight. For extinction A in magnitudes, F_observed/F_intrinsic = 10^(-0.4 A). Use consistent bandpasses and distinguish intrinsic luminosity, geometric dilution, observed photometry and extinction. If A is already included in observed photometry, do not apply it again. Map gaps or radial limits, including the Edenhofer inner boundary, must not be interpreted as physical dust-free volumes.
+
+For Gaia DR4, preserve the J2017.5 astrometric reference epoch, standard errors and relevant quality information. Avoid blindly inverting low-significance or negative parallaxes. Use justified distance estimates and uncertainty propagation; not all catalogue entries permit accurate 3D positioning.
+
+Provide data exports, model assumptions and source citations for each experiment; make the scientific model usable independently of the optional AI tutor. See the [programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) for shared contracts.

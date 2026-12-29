@@ -1,7 +1,7 @@
 # StarMap — Cosmological Mapping Plan
 
 **Status:** Proposed architecture and research roadmap  
-**Companion document:** [Interstellar Dust Integration Plan](STARMAP_DUST_INTEGRATION_PLAN.md)  
+**Companion documents:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Interstellar Dust Integration Plan](STARMAP_DUST_INTEGRATION_PLAN.md) · [Solar System, Space Exploration and Education](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md)  
 **Catalogue reference date:** December 2026
 
 ## 1. Objective
@@ -14,6 +14,7 @@ The system should distinguish observed objects, scientifically inferred properti
 
 | Scale | Representation |
 |---|---|
+| Planetary surface and missions | Terrain, rover traverses, landing sites and spacecraft histories |
 | Planetary systems | Individual planets, stars and orbits |
 | Stellar neighbourhood | Individual stars, dust volumes and nearby clouds |
 | Milky Way | Stellar populations, spiral structures and interstellar medium |
@@ -180,7 +181,7 @@ Keep large scientific datasets and generated assets outside normal Git history; 
 
 ### Phase 7 — Unified multiscale StarMap
 
-- Integrate the stellar, interstellar-medium and cosmological workstreams.
+- Integrate the Solar System/mission, stellar, interstellar-medium and cosmological workstreams via shared scene and scientific services.
 - Support navigation between planetary, stellar, Galactic and cosmological scales.
 - Add modelled populations to incomplete regions where appropriate.
 - Benchmark memory, storage, rendering and streaming performance.
@@ -210,12 +211,22 @@ A first demonstrator should:
 
 ## 11. Relationship to existing StarMap work
 
-Maintain three complementary workstreams:
-
-1. **Stellar mapping:** Gaia and individual stellar systems.
-2. **Interstellar medium mapping:** Dust, gas and nebulae.
-3. **Extragalactic and cosmological mapping:** Galaxies and large-scale structure.
-
-All three should share scientific provenance, navigation and rendering infrastructure while allowing scale-specific mathematical conventions. The existing dust integration plan remains a separate companion document.
+Maintain four scientific domains: Solar System and spacecraft exploration, stellar mapping, interstellar medium, and extragalactic/cosmological mapping. A shared education and scientific experimentation layer spans all domains. Share scientific provenance, navigation and rendering infrastructure while allowing scale-specific mathematical conventions. The dust and Solar System integration plans remain separate companion documents.
 
 This is a proposed roadmap, not a commitment to particular storage or rendering technologies. Evaluate it against the current StarMap implementation before implementation.
+
+## 12. Education and cosmological experiments
+
+Use the shared lesson and experiment architecture described in the [Solar System and Education plan](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md).
+
+| Audience | Learning modules |
+|---|---|
+| Junior Cycle Science | Celestial hierarchy, scale and evidence-based models of the universe's origin (Earth and Space outcomes 1–2) |
+| Leaving Certificate and Transition Year | Spectra, light travel, scientific notation, distance scales, evidence and uncertainty in astronomy |
+| General adult education | Guided tours of the Local Group, galaxies, the cosmic web, expansion, dark matter and dark energy with optional mathematical depth |
+| Undergraduate astronomy and physics | Real galaxy redshift-distance analysis, expansion, lookback time, cosmological distance measures and observational selection |
+| Advanced university and scientific investigation | Catalogue cross-matching, survey masks, distance uncertainty, statistical inference, simulations, comparisons of cosmological models |
+
+Proposed labs: compare redshift-independent nearby distances with redshift-derived distances; fit a simple local Hubble relation and discuss peculiar velocities and uncertainty; compare comoving, luminosity and angular-diameter distance versus redshift under a versioned cosmology; visualise the past light cone; investigate how survey footprint changes apparent cosmic structures. Use real measurements and label all model-dependent transformations. Never imply that the Big Bang occurred at a point within pre-existing space, or that a simulated cosmic web is an exact map of the real universe.
+
+Export versioned input subsets, model parameters, equations, data and plots for reproducible university work. Offer conceptual, quantitative and advanced explanation levels. Maintain scientific accessibility and teacher review where aligned to school outcomes; the cosmological layer is not intended only for school learners.

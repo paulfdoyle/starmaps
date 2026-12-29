@@ -103,3 +103,7 @@ No dates, staffing or technology commitments have been assumed. Treat these phas
 - [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md): venue-specific public kiosk, ambient and presenter modes, flagship real-route Mars experience, 20-minute show plus Q&A cue plan, school integration and installation/operations/acceptance roadmap.
 
 These are design-stage companion documents, not implemented screens, reviewed lesson releases or an approved exhibition. Prioritise a small end-to-end experience using validated scientific fixtures, reusable existing components and appropriate teacher/BCO review before expanding the catalogue.
+
+## High-fidelity prototype milestone
+
+The [UI design study](ui-prototype/README.md) now provides nine standalone interface views, local artwork, deterministic sample interactions and a QA harness. Scientific adapters, live browser/venue validation, actual route data and the BCO deployment remain future milestones. The existing Python BCO1 application is unchanged.

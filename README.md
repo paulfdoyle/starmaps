@@ -23,3 +23,7 @@ The BCO1 demo uses:
 - `assets/`: images and static resources.
 - `archive/`: legacy code retained for reference.
 - `AI_first/`: process + PM/BugMgmt bundle.
+
+## Interface design prototype
+
+[Open the high-fidelity design study](docs/ui-prototype/README.md) for Explorer, Education, Scientific, Missions, Rover, Experiments, BCO exhibition, Presenter and Audience views. The standalone HTML prototype uses local illustrative assets; it does not change the Python BCO1 demo.

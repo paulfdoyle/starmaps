@@ -221,3 +221,7 @@ Approval required for public launch, content, asset attribution, physical access
 - What hardware/resource budget and deployment timeline are authorised?
 
 This plan proposes a BCO-specific delivery profile and pilot, not completed software, confirmed venue requirements or an approved installation. It is intentionally designed to preserve existing scientific and educational programmes while adding a reusable StarMap experience.
+
+## Interactive design preview
+
+The [StarMap interface prototype](ui-prototype/README.md) includes a touch-oriented six-journey exhibit home, experience detail and takeaway screens, private show cue console and audience preview. This is a local flat-screen concept without instrument control or approved venue installation. Review with BCO before choosing the hardware, physical typography, branding or dome adapter.

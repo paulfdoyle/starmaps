@@ -252,3 +252,7 @@ No frontend framework or final visual artwork has been selected in this document
 - [CAST Universal Design for Learning Guidelines](https://udlguidelines.cast.org/) — inclusive lesson design.
 - [BCO Star Show](https://www.bco.ie/plan-your-visit/star-show/) and [BCO visit information](https://www.bco.ie/plan-your-visit/) — real venue context.
 - [Lesson library](STARMAP_LESSON_LIBRARY.md) and [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md) — proposed learning and delivery requirements.
+
+## High-fidelity design study
+
+A standalone [interactive UI prototype](ui-prototype/README.md) now implements nine reviewable screen designs and sample interactions, including the BCO public exhibit and a separate presenter/audience display. Its assets and science fixtures are illustrative/synthetic; it is not integrated into the scientific engine. See the prototype README for testing limitations and production hand-off.

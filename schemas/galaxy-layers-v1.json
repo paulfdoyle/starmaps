@@ -1,0 +1,27 @@
+{
+  "format": "starmaps.galaxy-layers",
+  "version": 1,
+  "frame": "ICRS",
+  "reference_epoch_jyear": 2017.5,
+  "epoch_scale": "TCB",
+  "nearby_core": {
+    "source": "Existing verified Gaia Arrow cache selected by the catalogue collection",
+    "expected_existing_rows": 190782,
+    "selection": "external_eligible and external_core_eligible, exact membership checksum, original policy and source hashes",
+    "position": "Native reviewed tentative-bias-corrected inverse parallax, pc",
+    "uncertainty": "Formal linearized 1 sigma in pc; original reviewed sigma plus parallax/error/bias, RA/Dec errors and correlations preserved; no calibration/model uncertainty invented"
+  },
+  "model_sample": {
+    "source": "gaia-structure-v1 / galaxy-preview-v1",
+    "position": "Original GSP-Phot median",
+    "uncertainty": "Original 16th/84th percentile bounds, masks and native diagnostics",
+    "sampling": "Original N/k weights and k/N probabilities; not assigned to core positions"
+  },
+  "deduplication": "Exact Gaia uint64 ID; render one point with core precedence; original model record and interval/weight retained; never average distances",
+  "refresh": "Verify core once, hold shared immutable records in RAM, reuse on model refresh; stable selected ID/camera/radius; failed updates retain previous view",
+  "disk": "No copied core catalogue or automatic snapshot files; downloader 8 GiB, saved model previews 2 GiB cumulative, 100 GiB free reserve; Current remains startup default",
+  "budget": "Balanced first-k model prefix per cell/range, then optional core/model round-robin spatial budget. Camera scale never filters catalogue membership; acquisition weights remain unchanged.",
+  "audit": "Unique membership/counts, overlap measurements, separate source/policy hashes, core measurement fingerprint, uncertainty conventions and per-layer draw counts",
+  "activation": "Optional --include-nearby-core only; Galaxy preview defaults to the balanced model sample. Named Gaia core remains available.",
+  "camera": "View scale and target determine projection, independent of catalogue membership or Sun distance."
+}

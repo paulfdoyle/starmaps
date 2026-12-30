@@ -1,0 +1,7 @@
+# Optional bounded COG acquisition and source-registration verification.
+rasterio==1.5.2
+# Offline JPL/IAU Mars sky table and J2000 bright-star frame conversion.
+spiceypy==8.4.0
+astropy==8.0.3
+beautifulsoup4==4.15.0
+# numpy, Pillow, requests, trimesh and scipy use the existing atlas environment.

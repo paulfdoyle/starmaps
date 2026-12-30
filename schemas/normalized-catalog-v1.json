@@ -1,0 +1,278 @@
+{
+  "format": "starmaps.normalized",
+  "schema_version": 1,
+  "adapter": "hipparcos-1997-v1",
+  "encoding": "Parquet 2.6, Snappy; Arrow field and table metadata retained",
+  "identity": "Source records; no claim of deduplicated physical stars",
+  "tables": {
+    "sources": {
+      "primary_key": [
+        "source_key"
+      ],
+      "fields": [
+        {
+          "name": "source_key",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "catalogue",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "release",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_table",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_id",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_numeric_id",
+          "arrow_type": "uint64",
+          "nullable": false,
+          "unit": "1"
+        }
+      ]
+    },
+    "identifiers": {
+      "primary_key": [
+        "source_key",
+        "namespace",
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "source_key",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "namespace",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "value",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        }
+      ]
+    },
+    "astrometry": {
+      "primary_key": [
+        "source_key"
+      ],
+      "fields": [
+        {
+          "name": "source_key",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "reference_epoch_jyear",
+          "arrow_type": "double",
+          "nullable": false,
+          "unit": "yr"
+        },
+        {
+          "name": "ra_deg",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "deg"
+        },
+        {
+          "name": "dec_deg",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "deg"
+        },
+        {
+          "name": "parallax_mas",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "parallax_error_mas",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "pm_ra_cosdec_mas_per_year",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas/yr"
+        },
+        {
+          "name": "pm_dec_mas_per_year",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas/yr"
+        },
+        {
+          "name": "ra_cosdec_error_mas",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "dec_error_mas",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "pm_ra_error_mas_per_year",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas/yr"
+        },
+        {
+          "name": "pm_dec_error_mas_per_year",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas/yr"
+        }
+      ]
+    },
+    "photometry": {
+      "primary_key": [
+        "source_key",
+        "band"
+      ],
+      "fields": [
+        {
+          "name": "source_key",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "band",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "magnitude",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mag"
+        },
+        {
+          "name": "error_mag",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mag"
+        },
+        {
+          "name": "statistic",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_field",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "scope",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "component_label",
+          "arrow_type": "string",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "scope_flag",
+          "arrow_type": "string",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "magnitude_source_code",
+          "arrow_type": "string",
+          "nullable": true,
+          "unit": "1"
+        }
+      ]
+    },
+    "distances": {
+      "primary_key": [
+        "source_key"
+      ],
+      "fields": [
+        {
+          "name": "source_key",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "distance_pc",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "pc"
+        },
+        {
+          "name": "linearized_error_pc",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "pc"
+        },
+        {
+          "name": "status",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        }
+      ]
+    },
+    "source_measurements": {
+      "primary_key": [
+        "source_key"
+      ],
+      "fields": "source_key plus all adapter-native fields, with original names, typed nulls, units, byte declarations, descriptions and full source metadata",
+      "hipparcos_native_fields": 78
+    }
+  },
+  "constraints": {
+    "foreign_key": "Every source_key must reference sources; astrometry/distances/source_measurements are exactly one row per source.",
+    "photometry": "One row per source and each of JohnsonV, HipparcosHp, TychoBT, TychoVT, including null measurements. No band conversion.",
+    "scope": [
+      "unspecified",
+      "combined",
+      "component",
+      "multiple_uncorrected"
+    ],
+    "distance_policy": "inverse_parallax_snr10_v1; nullable estimates; never zero placeholders",
+    "epoch": "ICRS at J1991.25 TT; no propagation; photometric observation epochs are not supplied",
+    "identifiers": "source_id and alias values are exact strings; source_numeric_id uint64; never float IDs",
+    "publication": "Immutable candidate; verify inputs and all table round trips before atomic publication. No app activation."
+  }
+}

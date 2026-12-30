@@ -1,0 +1,30 @@
+{
+  "format": "starmaps.sky-supplement",
+  "version": 1,
+  "snapshot_format": "starmaps.gaia-vbs-snapshot",
+  "snapshot_version": 2,
+  "source_product": "gaiadr4.bright_source_astrometry",
+  "frame": "ICRS",
+  "reference_epoch_jyear": 2017.5,
+  "epoch_scale": "TCB",
+  "units": {
+    "ra_deg": "deg",
+    "dec_deg": "deg",
+    "ref_epoch_jyear": "yr",
+    "native_parallax_mas": "mas",
+    "approved_distance_pc": "pc",
+    "fallback_bv": "mag"
+  },
+  "constraints": {
+    "identity": "Exact decimal integer source_id strings, joined to the original native integers; source_product and source_key retain product identity.",
+    "completeness": "Both acquired full-table counts = 49 rows; 62 native fields; exact documented lookup membership; 48 distinct targets.",
+    "native_preservation": "Original VOTables, all fields/units/masks/source metadata in native ECSV and Arrow, original lookup/docs and HTTP/query provenance; no source rows removed.",
+    "alias": "6053808308391810048 aliases 6053808308391809920; preserve original row but suppress duplicate rendering.",
+    "photometry": "Unchanged Hipparcos ESA1997 Vmag; JohnsonV band, mag unit, fallback role, exact HIP, source field, scope, statistic, nullable observation epoch and native variability flag. No Gaia G conversion.",
+    "lookup_estimates": "Published Hipparcos-derived G estimates retained separately, explicitly labelled and unused for display brightness.",
+    "colour": "Native Hipparcos SpType or B-V fallback with explicit provenance; illustrative chart palette.",
+    "distance": "approved_distance_pc must be null; no Cartesian position; native parallax retained separately, never used to grant 3D eligibility.",
+    "merge": "Keep explicitly linked bright Gaia main records, with a two-arcsecond positional guard. Reject unlinked main neighbours within one arcsecond for review. New records are sky-only and the supplement can be disabled.",
+    "publication": "Immutable snapshot with sizes/checksums; verified registration adds sky_supplements.gaia-dr4 while preserving Current default and original source descriptors."
+  }
+}

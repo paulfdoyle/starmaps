@@ -1,0 +1,14 @@
+{
+  "format": "starmaps.galaxy-overlay.v1",
+  "default": "Off; individual stars are the primary Galaxy view; Current remains startup catalogue",
+  "opacity": {"default": 0.12, "minimum": 0.02, "maximum": 0.25},
+  "order": "Overlay is painted before unchanged star glyphs and selection; no hit-test interception",
+  "projection": "Same perspective, target, viewport and near clipping as galaxy_view::project; no extra Sun-distance or column-depth cutoff",
+  "units": "relative_projected_N_over_k; not sources per physical area",
+  "input": "All verified drawable model records and original N/k weights, independent of star cap; held measurements remain preserved; no core weight assignment",
+  "distance": "Median default; optional native p16..p84 interval illustration; point coordinates never spread",
+  "display": "192 columns, 48..256 aspect-dependent rows; finite conservative Gaussian context, asinh palette, alpha limited to 25%",
+  "coverage": "Separate Coverage view and exact download-progress grid; no coverage overlay or thumbnail in the star view",
+  "refresh": "One asynchronous calculation; immutable verified source; stale view results discarded; stars stay visible while context calculates; no native/cache writes",
+  "compatibility": "--galaxy-mode density aliases stars plus optional overlay; density-map explicitly selects the legacy orthographic diagnostic"
+}

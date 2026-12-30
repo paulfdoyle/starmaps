@@ -1,0 +1,24 @@
+{
+  "format": "starmaps.galaxy-preview",
+  "version": 1,
+  "adapter": "rust-structure-v1-native-evidence",
+  "source": "Atomic Gaia structure checkpoint; completed verified strata only",
+  "frame": "ICRS",
+  "reference_epoch_jyear": 2017.5,
+  "epoch_scale": "TCB",
+  "distance_policy": "gspphot_valid_ordered_interval_preview_v1",
+  "distance_source": "gaiadr4.ap_xp.distance_gspphot median, distance_gspphot_lower (16%), distance_gspphot_upper (84%); pc",
+  "position": "Nullable ICRS unit direction multiplied by native model median in pc; finite ordered positive intervals required; no epoch propagation or precision-core approval",
+  "identity": "Exact uint64 source_id/random_index; release/product provenance; no float ID conversions",
+  "native_files": "All completed-stratum evidence copied byte for byte: selected native measurements, masks, types, field/table metadata, original responses and receipts",
+  "sampling": "Exact population/sample counts, inclusion probability k/N and weight N/k; unchanged by draw budget",
+  "rendering": "Separate labelled model-distance point preview, spatial budget, automatic live refresh every five seconds while active, pause/manual controls, fixed pinned snapshots, stable camera/radius/selection; Current default unchanged; no weighted-density claim",
+  "publication": "Pinned input and file checksums; reuse same completed-set fingerprint; preserve prior snapshots; output lock; atomic rename",
+  "storage": {
+    "preview_output_cap_gib": 2,
+    "free_space_reserve_gib": 100
+  },
+  "live_refresh": "Atomic checkpoint probe; same full native validation as snapshot import; in-memory replacement after success only; previous scene retained on error; same-checkpoint retry after 30 seconds; no additional disk copies",
+  "progress": "Downloader metadata polled locally: 192 sky cells by nine distance bands, sample/population counts, coverage/final/empty/deferred/pending, runner lock and storage reserve; shown separately from the verified scene",
+  "viewer_composition": "This schema describes the model sample/cache. The viewer adds the separately pinned nearby core by default; see galaxy-layers-v1.json; --no-nearby-core retains model-only rendering."
+}

@@ -3,7 +3,11 @@
 ## Current development direction
 - Initial production work is native Rust desktop on the team's local development machine. Review the active local Rust workspace before moving or adding crates; the historical layout below may differ from the current main branch.
 - The HTML design study under `docs/ui-prototype/` is reference-only, not a production frontend. Web migration and touch/kiosk delivery are optional later decisions.
+- Use [the comprehensive staged project update plan](docs/STARMAP_STAGED_PROJECT_UPDATE_PLAN.md) for cross-project delivery order and milestone gates; retain the linked experience/science/domain specifications.
+- Follow [the MoveSpeed storage/retrieval plan](docs/STARMAP_DATA_STORAGE_AND_ACQUISITION_PLAN.md): authoritative and raw stores move to MoveSpeed; internal storage prioritises bounded runtime working data. Keep migration/formatting and acquisition execution separate from planning; qualify copies/locations and retrieval performance before retiring sources or starting new bulk jobs.
 - Follow [the native Rust development plan](docs/STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md); preserve the Python reference demo and existing rover work. Do not add a competing production frontend without approval.
+- Follow [the experience delivery plan](docs/STARMAP_EXPERIENCE_DELIVERY_PLAN.md): lead with inviting visual exploration, reveal short explanations in context, and expose detailed scientific tools on request. Scientific correctness underpins every depth; do not make a dashboard of all available controls the default.
+- Review the Home, M31 close-up, Great Attractor and optional Data states before broad galaxy UI expansion. Reuse the existing scene, history, renderer and background caches; keep loading/diagnostic details out of ordinary exploration.
 
 ## Project Structure & Module Organization
 - `python_scripts/`: primary Python code and utilities (e.g., `main.py`, `Astro3D.py`, `graphics.py`), plus performance experiments in `python_scripts/performance_testing_for_coordinate_conversions/` and `python_scripts/artifacts/`.

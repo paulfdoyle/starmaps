@@ -1,0 +1,20 @@
+{
+  "id": "gaia_dr4_static_snr100_flagclear_ruwe14_gof3_unblended_cov_v1",
+  "purpose": "conservative static 3D candidate selection, not certified true accuracy",
+  "frame": "ICRS",
+  "epoch_jyear_tcb": 2017.5,
+  "minimum_native_snr": 100,
+  "minimum_bias_corrected_snr": 100,
+  "maximum_ruwe": 1.4,
+  "maximum_gof_al": 3,
+  "astrometry_origin": "all_source_astrometry",
+  "astrometric_params": 95,
+  "unreliable_astrometry": false,
+  "blended": 0,
+  "distance_method": "1000/(native_parallax_mas - native_tentative_parallax_bias_mas)",
+  "distance_error_scope": "linearized formal uncertainty only; bias/calibration/model uncertainty not included",
+  "correlation_psd_tolerance": 1e-06,
+  "photometry_affects_geometry": false,
+  "radial_velocity_required_at_native_epoch": false,
+  "activation": "none; all rejected measurements retained for review"
+}

@@ -1,0 +1,14 @@
+import * as THREE from 'three';
+import {AU_MPC,mapped,interpolateStates} from './planets.js';
+export function solarDetailsScene(scene,labelHost){
+  let source=null,belts=null,labels=[],checks=[];
+  function build(data){if(belts){scene.remove(belts);belts.geometry.dispose();belts.material.dispose();}for(const l of labels)l.remove();labels=[];source=data;
+    if(!data)return;const vertices=[],colours=[];let seed=0x5a17;const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967295;};
+    for(const belt of data.belts||[])for(let i=0;i<belt.count;i++){const r=Math.sqrt(belt.inner_au**2+(belt.outer_au**2-belt.inner_au**2)*random()),a=Math.PI*2*random(),z=belt.half_thickness_au*(random()+random()-1),y=r*Math.sin(a),eps=23.43928*Math.PI/180,p=mapped([r*Math.cos(a),y*Math.cos(eps)-z*Math.sin(eps),y*Math.sin(eps)+z*Math.cos(eps)]);vertices.push(...p.toArray());const c=new THREE.Color(`rgb(${belt.rgb.join(',')})`);colours.push(c.r,c.g,c.b);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));belts=new THREE.Points(g,new THREE.PointsMaterial({size:1.15,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.6,depthWrite:false,toneMapped:false}));belts.scale.setScalar(AU_MPC);belts.frustumCulled=false;belts.renderOrder=5;scene.add(belts);
+    for(const craft of data.spacecraft||[]){const label=document.createElement('div');label.className='planet-locator spacecraft-locator';const ring=document.createElement('span'),text=document.createElement('span');ring.className='planet-ring';text.textContent=craft.name;label.append(ring,text);labelHost.append(label);labels.push(label);}
+  }
+  return {update(data,camera,days,width,height,enabled,span,bodySelected){if(data!==source)build(data);checks=[];if(belts)belts.visible=!!(enabled&&!bodySelected&&span>.5*AU_MPC);if(!data)return checks;
+    for(const [index,craft]of(data.spacecraft||[]).entries()){const offset=interpolateStates(craft.states,days),label=labels[index];if(!enabled||!offset){label.hidden=true;continue;}const world=mapped(offset).multiplyScalar(AU_MPC),p=world.clone().project(camera),x=(p.x+1)*width/2,y=(1-p.y)*height/2,inView=Math.abs(p.x)<1&&Math.abs(p.y)<1&&p.z>=-1&&p.z<=1;label.hidden=!inView;label.style.left=x+'px';label.style.top=y+'px';label.style.setProperty('--marker-radius','5px');label.lastChild.hidden=span>=1*AU_MPC&&Math.hypot(...offset)<=40;checks.push({index,name:craft.name,worldPositionMpc:[world.x,-world.z,world.y],x,y,inView,distanceAu:Math.hypot(...offset),symbolicMarker:true});}return checks;
+  },beltCount:()=>belts?.visible?belts.geometry.attributes.position.count:0,pick(event,bounds){return checks.find(p=>p.inView&&Math.hypot(event.clientX-bounds.left-p.x,event.clientY-bounds.top-p.y)<8)?.index??null;}};
+}

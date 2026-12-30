@@ -1,0 +1,30 @@
+{
+  "format": "starmaps.galaxy-display",
+  "version": 1,
+  "default_mode": "model_sample_only",
+  "nearby_core": "Explicit --include-nearby-core only; separate named Gaia view unchanged",
+  "per_stratum_display_cap": 256,
+  "selection": "Lowest native random_index/source_id among drawable records per verified cell/distance pair; stable across camera zoom and refresh",
+  "render_budget": "Round-robin across spatial groups after per-pair cap; metadata reports omitted groups when budget is insufficient",
+  "source_preservation": "All acquired native records, measurements, masks, intervals, flags, colours, probabilities and weights stay intact",
+  "weights": {
+    "native_population_weight": "Original N/acquired_sample_rows",
+    "display_population_weight": "N/selected_display_rows only when no native hold or core precedence prevents a simple prefix interpretation; otherwise null",
+    "rendering": "Neither weight controls glyph brightness; this is a point sample, not a density map"
+  },
+  "camera": {
+    "target": "Galactic-centre reference, 8.2 kpc along Galactic +X from the Sun",
+    "view_scale_pc": [
+      0.01,
+      100000
+    ],
+    "camera_distance": "3 * view_scale_pc",
+    "near_plane_pc": "max(view_scale_pc * 1e-4, 1e-8)",
+    "selection": "Independent of camera scale/position; no Sun-distance cutoff",
+    "clipping": "Camera depth and viewport; no Sun-centred far cutoff",
+    "native_coordinates": "ICRS/Sun-relative values unchanged; target subtraction is a view transform only"
+  },
+  "preserved_defaults": "Current startup, named-catalogue radius selection and Sun-sky head-turn camera unchanged",
+  "disk": "Live refresh in memory; saved preview cap 2 GiB; persisted acquisition allocation and 10 GiB common reserve, with additional reserve for concurrent writers",
+  "display_configuration": "Read viewer_sample_per_stratum from saved acquisition profile; fallback 8; explicit CLI/UI overrides"
+}

@@ -5,6 +5,27 @@
 
 **Implementation priority:** translate the designs into the existing native Rust desktop application, with keyboard/mouse first. The HTML study is reference-only. Web and public touch are later optional delivery profiles; see [native Rust development](STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).
 
+**Current baseline:** navigation, focus/Back/Home, quiet galaxy comparison,
+curated name search, contextual inspection and the explanatory Guide already
+exist. This is not a blank-shell implementation. The next design slice follows
+the [visual exploration and learning delivery plan](STARMAP_EXPERIENCE_DELIVERY_PLAN.md):
+review Home/M31/Great Attractor first, finish the find–approach–orbit–return
+journey, add short contextual discoveries, then expose deeper investigation
+on request. Keep the [scientific backlog](STARMAP_GALAXY_SCIENCE_DELIVERY_PLAN.md)
+behind that hierarchy. Extend existing controls rather than adding all nine
+prototype screens or another production frontend at once. See the
+[implemented/partial/missing review](STARMAP_CURRENT_APP_REVIEW.md).
+
+**Desktop layering clarification (owner feedback, 2026-12-29):** Explore is the
+immediate experience; understanding and investigation progressively reveal
+information around the same scene. Do not turn the architecture/profile diagram
+below into a mandatory mode chooser, persistent navigation rail or permanently
+open set of panels. Start with the canvas and a few familiar actions. Keep full
+source evidence one action from the relevant Information/Data entry, while
+concise visual-assumption labels and required credits remain readable. The
+blueprints and scientific requirements below are retained in full; their
+controls are contextual, not a simultaneous default-screen checklist.
+
 ## 1. Design intent
 
 StarMap should feel like a modern observatory instrument and an inviting science exhibition, not a dashboard full of tiny controls. Lead with the sky, the object, the landscape or the scientific evidence; reveal tools as the visitor needs them. Use a single recognisable visual language from a school tablet to a university workstation and a public gallery. Do not copy an existing proprietary astronomy application.

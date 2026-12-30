@@ -3,11 +3,31 @@
 **Status:** Native Rust desktop first; web migration and touch deployment deferred. See the [native development plan](STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).  
 **Reviewed:** December 2026
 
+**Current local baseline and next milestone (2026-12-29):** the native app already
+exists. See [implemented/partial/missing review](STARMAP_CURRENT_APP_REVIEW.md).
+The owner has selected complete galaxy science and exploration next, with
+[visualisation first, learning in context and scientific depth on request](STARMAP_EXPERIENCE_DELIVERY_PLAN.md).
+The [scientific capability backlog](STARMAP_GALAXY_SCIENCE_DELIVERY_PLAN.md)
+remains part of that workflow. The programme below is the long-term vision;
+it is not a request to restart the app or show every workstream's tools at once.
+
+**Execution sequence:** the [comprehensive staged update plan](STARMAP_STAGED_PROJECT_UPDATE_PLAN.md)
+is the main project delivery plan. It defines Stages 0–12, four release
+milestones, dependencies, small implementation packages, data/performance
+contracts and completion evidence. This roadmap retains the wider vision;
+the experience and domain documents retain their detailed requirements.
+
+**Storage direction:** MoveSpeed becomes the authoritative data/raw-store home;
+local storage prioritises bounded application working data. The
+[storage and acquisition plan](STARMAP_DATA_STORAGE_AND_ACQUISITION_PLAN.md)
+defines migration, new-source preflights and retrieval/performance qualification.
+This workstream precedes new bulk downloads and does not change the visual-first UI.
+
 ## 1. Vision and design principles
 
 StarMap is a multiscale scientific atlas and interactive learning platform, from planetary terrain and actual spacecraft journeys to stars, dust, galaxies and cosmology. Visualisation, education and science are equal objectives. Support schools, university education, general adult exploration and scientific investigation through shared services rather than separate applications.
 
-- Scientific accuracy and provenance come first; visual enhancements and teaching approximations are labelled.
+- Lead the interface with an inviting visual experience; add explanations in context and detailed scientific tools on request. Scientific accuracy and provenance underpin every depth; visual enhancements and teaching approximations are labelled.
 - Observed, inferred, synthetic and unknown data are distinguishable.
 - Use authoritative data where available, and never turn missing coverage into an apparent absence of matter.
 - Preserve existing work and integrate through adapters rather than rewriting the working stellar demo or Mars rover simulation.
@@ -18,14 +38,14 @@ StarMap is a multiscale scientific atlas and interactive learning platform, from
 | Workstream | Scope and plan |
 |---|---|
 | Solar System and surface exploration | [Solar System, Space Exploration and Education](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md): ephemerides, planetary surfaces, actual rover traverses, historical mission registry |
-| Stellar mapping | Existing StarMap stellar work; Gaia, stellar cross-identification, quality-filtered distances and photometry |
+| Stellar mapping | [Stellar catalogue and coverage plan](STARMAP_STELLAR_CATALOGUE_AND_COVERAGE_PLAN.md): existing Gaia/stellar work, cross-identification, quality-filtered distances, photometry and incomplete coverage |
 | Interstellar medium | [Dust Integration](STARMAP_DUST_INTEGRATION_PLAN.md): extinction, dust and gas models |
 | Extragalactic and cosmological mapping | [Cosmological Mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md): galaxies, distance, cosmic structures and lookback time |
 | Education and scientific experimentation | [Lesson library](STARMAP_LESSON_LIBRARY.md): 19 proposed activities across Junior Cycle, Leaving Certificate, Transition Year, university and general adult learners |
 | Interaction design | [UX/UI design specification](STARMAP_UX_UI_DESIGN_SPECIFICATION.md): shared interface and profile-specific screen blueprints, accessibility and performance |
 | Observatory exhibition / outreach | [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md): proposed Cork-based public kiosk, ambient display, presenter and school workshop profiles |
 
-The existing Python BCO1 demo is a reference implementation, with active data under data/processed and core package under src/starmaps. Initial production development is native Rust on the team's local machine; review the team's active Rust workspace before selecting or changing framework. The Mars rover simulation is reported to be under development; its implementation and location have not been established in this review. Identify its integration interface and reuse it.
+The Python BCO1 demo remains a reference/validation implementation. Production development uses the existing root Rust workspace and its eframe/egui + wgpu renderer. Native stellar, Earth-sky, integrated-galaxy, Solar System and local Mars terrain/driving paths already exist. Full Mars journey playback currently has a WKWebView/Python-service host on macOS, so native journey parity is partial. Reuse its recorded routes/terrain/media and the native local driver rather than starting a competing rover engine. The active local Rust sources still need a reviewed source-only Git checkpoint.
 
 ## 3. Shared system architecture
 
@@ -75,15 +95,24 @@ The Irish curriculum mapping is an initial, versioned alignment to official outc
 
 ## 6. Proposed delivery priorities
 
-1. **Foundation:** inventory existing code, including the rover project, and define small interoperable contracts, source manifests, validation fixtures and coordinate conventions.
-2. **Flagship demonstrator:** accurate Sun–Earth–Moon/planet view, transition to Mars and replay of the actual rover route, plus a small historical mission catalogue and one original learning module.
-3. **Parallel scientific prototypes:** integrate a reduced local Edenhofer dust volume and Cosmicflows-4 galaxy sample; demonstrate transitions into the existing stellar map.
-4. **Education expansion:** teacher-reviewed Irish curriculum content, independent practice, university data exercises, adult tours. Add optional AI only after deterministic scene and scientific services exist.
-5. **Scale:** expand mission archives, Gaia, dust surveys, DESI and Euclid incrementally, benchmark streaming, validate provenance and coverage, and build out quantitative and advanced learning content.
+1. **Visual experience and coherent exploration:** review four galaxy states (Home, M31 close-up, Great Attractor and optional Data), then finish the plain find → approach → orbit/read → return journey. Keep the canvas dominant, basic facts first and primary controls few. Reuse the working renderer and history. See E0/E1 in the [experience plan](STARMAP_EXPERIENCE_DELIVERY_PLAN.md).
+2. **Readable scale and optional learning:** refine wide markers and approach-only 3D detail; make named regions and closest 1,000 useful; explain optional slices/coverage. Add a short size/distance discovery using the current Guide and validated geometry. Learning does not wait for scientific export or a general lesson platform. See E2/E3.
+3. **Optional scientific investigation:** fixed-position/appearance catalogue comparison with visible dataset toggles in its workspace; wider indexed search; multi-source evidence; explicit cohorts; save/reopen and streaming export. Preserve the quiet default. See E4/E5 and the detailed [scientific backlog](STARMAP_GALAXY_SCIENCE_DELIVERY_PLAN.md).
+4. **Next domain integration:** review native full-Mars-journey parity using the existing driver and recorded assets, Sun–Earth–Moon learning, or a bounded dust pilot. The CF4 individual-distance sample is another separately scoped extension; the existing CF4gp reconstructed velocity field is already implemented and is a different product.
+5. **Education, mission and science expansion:** reviewed school/adult/university lessons, mission-history/count semantics, selected DESI/Euclid products and documented common cosmology. Optional AI follows deterministic controls/content; it is not required for exploration or learning.
 
-In steps 1–3 prioritise native desktop development with keyboard and mouse; the HTML kiosk/presenter designs remain references. After the native scientific shell is stable, consider a staff-operated local flat-screen BCO demonstration; public touch kiosks and web migration are separate later decisions. A first installation requires a venue discovery/site survey and approval; flat-screen operation should precede any dome integration. The lesson library assigns P0/P1/P2 priorities; the UX/UI and BCO plans define pilot targets and operational gates.
+Alongside early visual work, prepare a source-only checkpoint/portable fixtures
+and stable native record references. Keep this engineering foundation out of
+the ordinary interface. The active renderer/rover inventory is established;
+there is no need to choose a new toolkit or restart the application.
 
-Rust and local native desktop are the committed initial direction. No dates, staffing, UI toolkit or later deployment technology commitments have been assumed. Treat these phases as proposed sequencing, not a reason to interrupt the current rover development.
+In steps 1–3 continue native desktop development with keyboard and mouse; the
+HTML kiosk/presenter designs remain references. Review usability and scene
+appeal before expanding tool coverage. A staff-operated local flat-screen BCO
+demonstration can follow native experience/content readiness. Public touch,
+web and dome work remain separately scoped later decisions with venue review.
+Lesson P0/P1/P2 labels are content proposals, not implemented lessons. No dates,
+staffing or deployment commitments are assumed; preserve ongoing rover work.
 
 ## 7. Programme-level quality gates
 

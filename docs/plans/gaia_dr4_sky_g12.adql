@@ -1,0 +1,14 @@
+-- Selection template implemented by scripts/download_catalog.py --catalog gaia-dr4.
+-- Full-data fetching adds counted, disjoint RA partitions; no TOP row cap is used.
+-- Service/schema checked: https://gaia.aip.de/metadata/gaiadr4/gaia_source/
+-- Count this selection first; execute as bounded partitions if needed.
+-- G <= 12 is not Johnson V <= 12; unknown distances remain eligible.
+SELECT source_id, solution_id, ref_epoch, ra, dec,
+       parallax, parallax_error, parallax_over_error, pmra, pmdec,
+       radial_velocity, phot_g_mean_mag, phot_bp_mean_mag, phot_rp_mean_mag,
+       bp_rp, ruwe, astrometric_params,
+       unreliable_astrometry, unreliable_g_photometry,
+       astrometry_origin, g_photometry_origin,
+       winning_source_id_astro, winning_source_id_phot
+FROM gaiadr4.gaia_source
+WHERE phot_g_mean_mag <= 12

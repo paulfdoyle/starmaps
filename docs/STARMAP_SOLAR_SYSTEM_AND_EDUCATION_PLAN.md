@@ -1,8 +1,21 @@
 # StarMap — Solar System, Space Exploration and Education Plan
 
+**Local implementation update (2026-12-29):** see the
+[current application review](STARMAP_CURRENT_APP_REVIEW.md). Native planet/moon
+inspection, orbital diagrams, Earth-sky time controls, spacecraft/site browsing
+and the local Mars driver exist. Complete mission-history/count semantics,
+native full-journey parity and the reusable lesson/experiment runtime remain
+partial or missing. These stay in the programme, but the owner's next milestone
+is [galaxy science and exploration](STARMAP_GALAXY_SCIENCE_DELIVERY_PLAN.md).
+
 **Status:** Proposed architecture and roadmap; builds on the Mars rover simulation already being developed.  
 **Reviewed:** December 2026  
 **Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Dust integration](STARMAP_DUST_INTEGRATION_PLAN.md) · [Cosmological mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md) · [Lesson library](STARMAP_LESSON_LIBRARY.md) · [UX/UI](STARMAP_UX_UI_DESIGN_SPECIFICATION.md) · [BCO exhibition](STARMAP_BCO_EXHIBITION_PLAN.md)
+
+**Experience hierarchy:** follow the [visual exploration and learning plan](STARMAP_EXPERIENCE_DELIVERY_PLAN.md).
+Lead with the scene, reveal short explanations in context, and put quantitative
+source/quality/export controls behind an explicit request. The detailed domain
+requirements below remain intact; they are not a default-screen control list.
 
 ## 1. Purpose
 
@@ -35,7 +48,7 @@ Cache versioned source data for offline classroom use. Record units, reference f
 
 ## 3. Mars surface and rover simulation
 
-The existing rover simulation based on actual routes is a flagship StarMap capability, not a feature to be rebuilt from scratch. Integrate it through an adapter or shared scene interface after reviewing its current implementation, storage and coordinate conventions. The current review did not establish the rover project's code location or interface.
+The existing rover work is a flagship capability, not a feature to rebuild from scratch. The native local driver is in `crates/starmaps-app/src/mars_drive_ui.rs`, with terrain rendering in `mars_gpu.rs` and contact/mobility/soil modules alongside it. Full route/site playback is hosted by `mars_journeys_ui.rs`, currently using WKWebView and a local Python service on macOS. Its recorded route/terrain/media work must be reused, but the host is not native-Rust journey parity. Plan a typed route/evidence adapter and incremental integration with the existing native renderer, retaining the working experience until parity is tested. See [Mars implementation and limits](mars_rover_simulation.md).
 
 ### Historical replay and evidence
 

@@ -1,0 +1,321 @@
+{
+  "format": "starmaps.normalized",
+  "schema_version": 2,
+  "adapter": "gaia-dr4-reviewed-v1",
+  "tables": {
+    "records": {
+      "key": "source_numeric_id, strictly increasing; source_key includes catalogue/release",
+      "fields": [
+        {
+          "name": "source_key",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "catalogue",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "release",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_table",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_id_text",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_numeric_id",
+          "arrow_type": "uint64",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "source_id",
+          "arrow_type": "int64",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "solution_id",
+          "arrow_type": "int64",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "ref_epoch",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "yr"
+        },
+        {
+          "name": "ra",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "deg"
+        },
+        {
+          "name": "dec",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "deg"
+        },
+        {
+          "name": "parallax",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "parallax_error",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "parallax_over_error",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "pmra",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas / yr"
+        },
+        {
+          "name": "pmdec",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas / yr"
+        },
+        {
+          "name": "radial_velocity",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "km / s"
+        },
+        {
+          "name": "phot_g_mean_mag",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mag"
+        },
+        {
+          "name": "phot_bp_mean_mag",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mag"
+        },
+        {
+          "name": "phot_rp_mean_mag",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mag"
+        },
+        {
+          "name": "bp_rp",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mag"
+        },
+        {
+          "name": "ruwe",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "astrometric_params",
+          "arrow_type": "int16",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "unreliable_astrometry",
+          "arrow_type": "bool",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "unreliable_g_photometry",
+          "arrow_type": "bool",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "astrometry_origin",
+          "arrow_type": "string",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "g_photometry_origin",
+          "arrow_type": "string",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "winning_source_id_astro",
+          "arrow_type": "int64",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "winning_source_id_phot",
+          "arrow_type": "int64",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "ra_error",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "dec_error",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "ra_dec_corr",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "ra_parallax_corr",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "dec_parallax_corr",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "astrometric_gof_al",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "tentative_parallax_bias",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "visibility_periods_used",
+          "arrow_type": "int16",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "astrometric_sigma5d_max",
+          "arrow_type": "float",
+          "nullable": true,
+          "unit": "mas"
+        },
+        {
+          "name": "blended",
+          "arrow_type": "int16",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "in_sky_sample",
+          "arrow_type": "bool",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "in_nearby_sample",
+          "arrow_type": "bool",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "has_diagnostics",
+          "arrow_type": "bool",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "review_disposition",
+          "arrow_type": "string",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "review_reason_mask",
+          "arrow_type": "uint32",
+          "nullable": true,
+          "unit": "1"
+        },
+        {
+          "name": "external_core_eligible",
+          "arrow_type": "bool",
+          "nullable": false,
+          "unit": "1"
+        },
+        {
+          "name": "distance_pc",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "pc"
+        },
+        {
+          "name": "linearized_error_pc",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "pc"
+        },
+        {
+          "name": "review_linearized_error_pc",
+          "arrow_type": "double",
+          "nullable": true,
+          "unit": "pc"
+        }
+      ]
+    },
+    "memberships": {
+      "key": [
+        "source_numeric_id",
+        "sample"
+      ],
+      "fields": [
+        "source_numeric_id:uint64",
+        "sample:string",
+        "partition:string"
+      ]
+    }
+  },
+  "constraints": {
+    "identity": "Exact integer IDs and decimal text; independent catalogue versions; no physical-object crossmatch.",
+    "memberships": "Both original sample memberships retained. Overlapping native values must agree exactly.",
+    "preservation": "23 acquired fields + 10 diagnostic fields; nullable diagnostics for other sources; all original field/table metadata and manifests retained.",
+    "core": "Reviewed membership AND independently recomputed versioned quality policy; nullable distances elsewhere.",
+    "epoch": "ICRS at J2017.5 TCB; no propagation; do not silently combine with Hipparcos J1991.25 TT.",
+    "bands": "Native Gaia G/BP/RP with unspecified physical component scope; no Johnson V conversion.",
+    "publication": "Streamed Parquet + IPC readback; checksums; atomic candidate publication; no app activation.",
+    "review_uncertainty": "Original reviewed uncertainty retained separately; normalized linearized_error_pc recomputed in float64."
+  }
+}

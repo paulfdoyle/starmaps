@@ -1,0 +1,68 @@
+{
+  "format": "starmaps.starhorse-apogee-snapshot",
+  "version": 1,
+  "source": {
+    "catalogue": "J/A+A/673/A155/apogee17",
+    "release": "StarHorse 2023 corrected / APOGEE DR17",
+    "published_parent_rows": 562424,
+    "data_doi": "10.17876/data/2023_1",
+    "mirror_doi": "10.26093/cds/vizier.36730155",
+    "access": "Verified HTTPS VizieR Harvard ASU exports"
+  },
+  "identity": {
+    "APOGEE": "Native survey identifier; preserve text",
+    "ASPCAP": "Native analysis/spectrum identifier; preserve text",
+    "GaiaEDR3": "Exact signed 64-bit native identifier; zero/missing matches retained; not a DR4 association",
+    "recno": "VizieR row locator for retrieval and completeness; not an astronomical identifier"
+  },
+  "coordinates": {
+    "frame": "Galactic",
+    "fields": ["GLON", "GLAT"],
+    "unit": "deg",
+    "epoch": "Unspecified by the source export; no propagation or invented epoch"
+  },
+  "distance": {
+    "method": "StarHorse Bayesian spectro-photo-astrometric posterior",
+    "unit": "kpc",
+    "fields": ["Dist05", "Dist16", "Dist50", "Dist84", "Dist95"],
+    "uncertainties": "Native 5/16/50/84/95 percentiles; preserve asymmetric intervals and flags",
+    "invalid_intervals": "Retain native values; count as held for later 3D review",
+    "approval": "No automatic precision-core or External eligibility"
+  },
+  "sampling": {
+    "sky": "24 Galactic longitude bins x 8 uniform sin(latitude) bins; 192 equal-area angular cells, distinct from Gaia ICRS HEALPix",
+    "distance_shell_lower_edges_kpc": [0, 0.3, 1, 3, 6, 10, 16, 25, 50],
+    "last_shell": "[50,infinity)",
+    "held_direction_cell": -1,
+    "held_distance_shell": 9,
+    "default_quota": 8,
+    "maximum_sample_including_held_strata": 15440,
+    "ranking": "Smallest SHA256(release|APOGEE|GaiaEDR3|recno) per populated cell/shell; deterministic pseudorandom record sample",
+    "weights": "Preserve N, k, k/N and N/k; weights describe this catalogue, not Galactic completeness or dust correction"
+  },
+  "preservation": "All 36 published fields plus recno, original VOTables, source HTTP/ASU metadata, units, types, descriptions, UCDs, flags and masks; exact compressed Parquet round trip",
+  "unit_notes": {
+    "Met16/50/84": "VOTable unit absent; source ReadMe uses logarithmic [-]; both facts retained",
+    "logg16/50/84": "Preserve native logarithmic gravity unit string",
+    "native_unit_json": "Distinguishes an absent source unit from an explicit dimensionless unit"
+  },
+  "verification": [
+    "Two complete thin-index exports, each with published parent count and unique row locators",
+    "All indexed selectors and identities identical before and after native acquisition",
+    "One embedded ASU table, expected source identity and matches count; no warning/error/overflow/external stream",
+    "Recompute exact deterministic quota selection and population weights",
+    "All selected native records match indexed identities, directions and median distances exactly",
+    "No missing, extra or duplicate record across the selected union",
+    "Native values, nulls, NaNs, units and field/table/source metadata survive Parquet",
+    "Every published evidence file matches its size and SHA-256"
+  ],
+  "publication": "Atomic immutable candidate after all selected batches and final population check; independent verifier; Current remains default",
+  "disk": {
+    "combined_acquisition_gib": 8,
+    "gaia_allocation_gib": 7,
+    "starhorse_allocation_gib": 1,
+    "minimum_free_gib": 100,
+    "gaia_free_reserve_during_concurrent_download_gib": 101,
+    "separate_preview_cap_gib": 2
+  }
+}

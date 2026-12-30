@@ -6,6 +6,16 @@
 
 **Implementation priority:** local native Rust desktop application first; BCO touchscreen and web delivery are later optional deployment profiles. Start any BCO demonstration with a staff-operated local flat display. See [native Rust development](STARMAP_NATIVE_RUST_DEVELOPMENT_PLAN.md).
 
+**Local baseline / sequence update (2026-12-29):** the native desktop explorer,
+galaxy Guide and local Mars driver already provide reusable components; full
+Mars journeys currently have a hybrid webview host. No native BCO presenter /
+audience workflow or venue deployment has been established by this review.
+Complete the [visual galaxy experience and contextual learning](STARMAP_EXPERIENCE_DELIVERY_PLAN.md)
+first, with scientific tools revealed on request. The simple visual journey
+and short discoveries may supply later reviewed show presets; a full research
+export workflow is not a prerequisite for designing a public story. Neither
+the HTML prototype nor existing screenshots establishes venue readiness. See [current application review](STARMAP_CURRENT_APP_REVIEW.md).
+
 ## 1. Opportunity at BCO
 
 MTU Blackrock Castle Observatory (BCO), Cork, is a public science centre and active research observatory with education and outreach at its core. Its published visitor offer includes Ireland in Space, interactive exhibition experiences, guided Star Shows and school workshops. The Star Show normally uses a planetarium dome, with theatre substitution for some access or larger group needs; BCO describes a typical 20-minute show and 10-minute Q&A. Second-level activities include a Moon workshop, Modelling the Universe and the Transition Year Ups and Downs engineering workshop. These are existing offerings, not new activities we are claiming BCO has adopted.

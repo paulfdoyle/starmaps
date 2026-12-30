@@ -1,0 +1,14 @@
+-- Unfiltered selection template implemented by the Gaia DR4 downloader.
+-- --nearby-min-snr 10 explicitly adds parallax_over_error >= 10; never implicit.
+-- Measured parallax >= 10 mas, not a guaranteed complete physical volume.
+-- No Sun-apparent-magnitude cut: retain faint nearby candidates and flags.
+-- Count first. Distance quality/estimation belongs in normalization.
+SELECT source_id, solution_id, ref_epoch, ra, dec,
+       parallax, parallax_error, parallax_over_error, pmra, pmdec,
+       radial_velocity, phot_g_mean_mag, phot_bp_mean_mag, phot_rp_mean_mag,
+       bp_rp, ruwe, astrometric_params,
+       unreliable_astrometry, unreliable_g_photometry,
+       astrometry_origin, g_photometry_origin,
+       winning_source_id_astro, winning_source_id_phot
+FROM gaiadr4.gaia_source
+WHERE parallax >= 10

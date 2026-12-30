@@ -1,0 +1,31 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const origin=process.env.ATLAS_ORIGIN||'http://127.0.0.1:8770',out=path.resolve(__dirname,'../../datasets/galaxy_atlas/verification');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.ATLAS_BROWSER_EXECUTABLE,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(45000);const report={checks:[],errors:[],external_requests:[],label_snapshots:[]};page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});await page.route('**/*',route=>{const url=route.request().url();if(url.startsWith(origin+'/')||url.startsWith('data:')||url.startsWith('blob:'))return route.continue();report.external_requests.push(url);return route.abort();});
+ const pose=()=>page.evaluate(()=>({position:atlasState.cameraPosition,quaternion:atlasState.cameraQuaternion,target:atlasState.cameraTarget,zoom:atlasState.cameraZoom}));
+ const settled=()=>page.waitForFunction(()=>atlasState.ready&&!atlasState.transitioning);
+ const same=async expected=>{const actual=await pose();for(const key of ['position','target'])assert.ok(actual[key].every((v,i)=>Math.abs(v-expected[key][i])<Math.max(1e-22,Math.abs(expected[key][i])*Number.EPSILON*16)),key);assert.ok(actual.quaternion.every((v,i)=>Math.abs(v-expected.quaternion[i])<2e-7),'quaternion');assert.equal(actual.zoom,expected.zoom);};
+ const overlaps=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+ let bounds;async function labels(count){await page.waitForFunction(n=>atlasState.moonModels.length===n&&atlasState.moonModels.every(m=>m.inView&&m.labelVisible),count);const rows=await page.evaluate(()=>[...atlasState.systemPlanets,...atlasState.moonModels].filter(m=>m.labelVisible));for(const [i,m]of rows.entries()){assert.ok(m.labelRect[2]>=52&&m.labelRect[3]>=24);for(const n of rows.slice(i+1))assert.ok(!overlaps(m.labelRect,n.labelRect),`${m.name} overlaps ${n.name}`);}report.label_snapshots.push(rows.map(m=>({name:m.name,rect:m.labelRect,moon_index:m.moonIndex})));}
+ try{
+ await page.goto(origin,{waitUntil:'networkidle'});await page.waitForFunction(()=>atlasState.ready&&atlasState.modelsLoaded===atlasState.galaxies.length,null,{timeout:120000});await page.locator('#milky-way').click();const overview=await pose();bounds=await page.locator('#scene canvas').boundingBox();await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.waitForFunction(()=>atlasState.inspection&&atlasState.milkyWaySelected&&!atlasState.transitioning);await page.locator('#sun-focus').click();await page.waitForFunction(()=>atlasState.nearbyActive&&!atlasState.transitioning);await page.locator('#solar-focus').click();await page.waitForFunction(()=>atlasState.selectedStar?.source_id==='Sun'&&!atlasState.transitioning);const system=await pose();
+ for(const [index,count,name]of[[5,17,'Saturn'],[8,5,'Pluto']]){
+  await page.locator(`#star-planets [data-planet-index="${index}"]`).click();await settled();await page.locator('#moon-system').click();await settled();await labels(count);
+  await page.mouse.move(bounds.x+180,bounds.y+400);await page.mouse.down();await page.mouse.move(bounds.x+315,bounds.y+455,{steps:10});await page.mouse.up();await page.waitForTimeout(500);await labels(count);const parent=await pose();await page.screenshot({path:path.join(out,'moon-labels-'+name.toLowerCase()+'.png')});
+  for(let moon=0;moon<count;moon++){
+   const expected=await page.evaluate(i=>atlasState.selectedPlanet.moons[i].name,moon);const button=page.locator(`#labels .body-nameplate[data-body-moon-index="${moon}"]`);await button.click();await page.waitForFunction(n=>atlasState.selectedMoon?.name===n&&!atlasState.transitioning,expected);
+   assert.equal(await page.locator('#star-name').textContent(),expected);
+   if(['Hyperion','Styx','Nix','Kerberos','Hydra'].includes(expected)){
+    const model=await page.evaluate(()=>atlasState.moonModels.find(m=>m.moonIndex===atlasState.moonIndex));assert.ok(model.surfaceVisible&&!model.textured);assert.ok(await page.locator('#planet-detail img').evaluate(im=>im.complete&&im.naturalWidth>0));assert.match(await page.locator('#planet-detail').textContent(),/not.*global surface map|not reconstructed/);if(['Hyperion','Nix'].includes(expected))await page.screenshot({path:path.join(out,'moon-labels-'+expected.toLowerCase()+'.png')});
+   }
+   await page.locator('#star-back').click();await page.waitForFunction(()=>!atlasState.selectedMoon&&!atlasState.transitioning);await same(parent);await labels(count);
+  }
+  // The actual text button also supports keyboard activation.
+  const first=page.locator('#labels .body-nameplate[data-body-moon-index="0"]');await first.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>atlasState.moonIndex===0&&!atlasState.transitioning);await page.locator('#star-back').click();await settled();await same(parent);
+  report.checks.push(`${name}: all ${count} moon labels stay separate after rotation; every nameplate visits its own moon, supports keyboard activation, and restores the exact system view`);
+  await page.locator('#star-back').click();await page.waitForFunction(()=>!atlasState.selectedPlanet&&!atlasState.transitioning);await same(system);
+ }
+ for(const selector of ['#star-back','#nearby-back','#back']){await page.locator(selector).click();await settled();}await same(overview);report.checks.push('New moons use parent-centred positions, physical ellipsoids and real panel photographs; full nested overview return preserved');assert.deepEqual(report.errors,[]);assert.deepEqual(report.external_requests,[]);report.ok=true;
+ }catch(error){report.ok=false;report.failure=error.stack;await page.screenshot({path:path.join(out,'moon-labels-failure.png')}).catch(()=>{});}
+ await browser.close();fs.writeFileSync(path.join(out,'moon-labels-browser-report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({ok:report.ok,checks:report.checks,errors:report.errors,failure:report.failure},null,2));if(!report.ok)process.exitCode=1;
+})();

@@ -4,6 +4,21 @@
 **Reference date:** December 2026  
 **Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Solar System and education plan](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md) · [UX/UI design](STARMAP_UX_UI_DESIGN_SPECIFICATION.md) · [BCO exhibition plan](STARMAP_BCO_EXHIBITION_PLAN.md)
 
+**Implementation sequencing update (2026-12-29):** the native galaxy Guide is
+implemented, but it does not constitute this lesson library or a reviewed
+lesson runtime. The [experience plan](STARMAP_EXPERIENCE_DELIVERY_PLAN.md) now
+puts a short, optional size/distance discovery after visual navigation/scale
+work (E3), using JC-01/AD-02 concepts. It needs no export, account, curriculum
+chooser or general lesson platform. Explain through the scene and one prompt
+at a time; ordinary exploration remains available.
+
+A longer catalogue-structure exercise follows controlled comparison and real
+selection/export support (E4/E5; bridge to AD-02/U-04). Keep the full expansion/
+Hubble-constant lab gated on independent distances and compatible velocity
+frames: fitting redshift-derived distance against that same redshift is not
+independent experimental evidence. Full lesson specifications below are retained;
+curriculum, educator and public-delivery review remains required for releases.
+
 ## 1. Learning design
 
 Teach a concept through exploration, prediction, evidence and explanation: **notice → predict → investigate → measure → explain → transfer**. Every lesson must work without generative AI. A tutor can provide optional hints but must not supply formal assessment submissions.

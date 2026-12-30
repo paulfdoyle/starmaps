@@ -1,0 +1,7 @@
+-r requirements.txt
+pyarrow==27.0.0
+astropy-healpix==2.0.1
+duckdb==2.0.0
+requests==2.34.2
+beautifulsoup4==4.15.0
+h5py==3.16.0

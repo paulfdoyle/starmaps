@@ -1,0 +1,7 @@
+numpy>=2.2,<3
+pandas>=2.2,<4
+pygame==2.6.1
+pyquaternion==0.9.9
+numba>=0.61,<0.69
+astropy>=7,<9
+pyobjc-framework-Cocoa>=11; sys_platform == "darwin"

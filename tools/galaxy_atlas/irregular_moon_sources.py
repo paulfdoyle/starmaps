@@ -1,0 +1,9 @@
+"""Pinned scientific meshes and real spacecraft photographs for small moons."""
+SATURN_PAGE='https://sbn.psi.edu/pds/resource/doi/saturnsatshape_1.0.html'
+MARS_PAGE='https://sbmt.jhuapl.edu/shared-files/'
+MARS_PAPER='https://doi.org/10.1186/s40623-023-01814-7'
+SATURN_IDS={'Janus':610,'Epimetheus':611,'Helene':612,'Telesto':613,'Calypso':614,'Atlas':615,'Prometheus':616,'Pandora':617,'Pan':618,'Daphnis':635}
+PIA={'Atlas':'PIA21449','Calypso':'PIA12598','Daphnis':'PIA21056','Epimetheus':'PIA17208','Helene':'PIA12723_modest','Janus':'PIA14607','Pan':'PIA21436_modest','Pandora':'PIA07632','Prometheus':'PIA17207','Telesto':'PIA07702'}
+SOURCES={name:dict(mesh_url='https://sbn.psi.edu/pds/shape-models/files/SATURN_SMALL_MOONS/'+name.lower()+'_30k_plt.tab.obj',source_page=SATURN_PAGE,credit='Thomas, Joseph & Ansty (2018) / NASA PDS / Cassini ISS',kind='archived_cassini_shape',photo_url='https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/07/'+PIA[name]+'.jpg?w=1280&fit=clip',photo_page='https://science.nasa.gov/saturn/moons/'+name.lower()+'/',photo_credit='NASA/JPL-Caltech/Space Science Institute · Cassini')for name in SATURN_IDS}
+for name,version in [('Phobos','296m_spc_obj_0000n00000_v004'),('Deimos','167m_spc_obj_0000n00000_v002')]:
+    SOURCES[name]=dict(mesh_url='https://sbmt.jhuapl.edu/shared-files/files/'+name.lower()+'_g_'+version+'.obj.zip',source_page=MARS_PAGE,paper=MARS_PAPER,credit='Ernst et al. (2023) / Johns Hopkins APL Small Body Mapping Tool',kind='archived_spc_shape',photo_page='https://science.nasa.gov/mars/moons/'+name.lower()+'/',photo_credit='NASA/JPL-Caltech/University of Arizona · Mars Reconnaissance Orbiter',photo_url='https://science.nasa.gov/wp-content/uploads/2017/11/phobos-pia10368-1920x1200-1.jpg?w=1280'if name=='Phobos'else'https://science.nasa.gov/wp-content/uploads/2017/11/deimos-1920x1200-1.jpg?w=1280')

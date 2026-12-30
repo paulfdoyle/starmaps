@@ -1,0 +1,14 @@
+-- Explicitly selected nearby acquisition: measured parallax >= 10 mas,
+-- parallax signal-to-noise >= 10. No apparent-magnitude cut.
+-- This is not a guaranteed physical 100 pc census or a final 3D quality policy.
+-- Retain native reliability flags, uncertainties and reference epochs.
+-- The downloader counts first and partitions this complete selection.
+SELECT source_id, solution_id, ref_epoch, ra, dec,
+       parallax, parallax_error, parallax_over_error, pmra, pmdec,
+       radial_velocity, phot_g_mean_mag, phot_bp_mean_mag, phot_rp_mean_mag,
+       bp_rp, ruwe, astrometric_params,
+       unreliable_astrometry, unreliable_g_photometry,
+       astrometry_origin, g_photometry_origin,
+       winning_source_id_astro, winning_source_id_phot
+FROM gaiadr4.gaia_source
+WHERE parallax >= 10 AND parallax_over_error >= 10

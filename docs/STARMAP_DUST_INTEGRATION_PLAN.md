@@ -2,6 +2,20 @@
 
 **Related:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Solar System, Space Exploration and Education](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md) · [Cosmological mapping](STARMAP_COSMOLOGICAL_MAPPING_PLAN.md)
 
+**Current implementation / sequencing (2026-12-29):** a registered scientific
+3D interstellar extinction volume and calibrated attenuation are not present in
+the reviewed native pipeline. Observed sky dust lanes and simulated Mars dust
+are different capabilities. Reuse the current Rust renderer/cache publication
+patterns for a later bounded pilot; do not begin a new frontend or bulk survey
+download. The owner has prioritised
+[galaxy science and exploration](STARMAP_GALAXY_SCIENCE_DELIVERY_PLAN.md) first;
+see the [current app review](STARMAP_CURRENT_APP_REVIEW.md).
+
+**Experience hierarchy:** follow the [visual exploration and learning plan](STARMAP_EXPERIENCE_DELIVERY_PLAN.md).
+Lead with the scene, reveal short explanations in context, and put quantitative
+source/quality/export controls behind an explicit request. The detailed domain
+requirements below remain intact; they are not a default-screen control list.
+
 ## 1. Objective
 
 Extend StarMap to incorporate scientifically derived three-dimensional maps of interstellar dust alongside its existing stellar database.
@@ -14,7 +28,7 @@ The system should distinguish between directly observed, scientifically inferred
 
 | Dataset | Purpose | Coverage |
 |---|---|---|
-| Gaia DR4 | Stellar positions, motion and properties | Approximately 2 billion high-quality sources |
+| Gaia DR4 | Stellar positions, motion and properties | Pin the retained release/products and quality selection from verified manifests; a source-row total does not imply uniformly high quality or usable 3D distance |
 | Edenhofer 3D Dust Map | High-resolution local dust structures | Main map extends from about 69 pc (225 light-years) to 1.25 kpc (4,077 light-years); an extended version reaches 2 kpc (6,523 light-years). |
 | DECaPS 3D Dust Map | Deep Galactic dust structures | Up to 32,600 light-years in surveyed regions |
 | Bayestar19 | Complementary dust coverage | Approximately 75% of the sky |

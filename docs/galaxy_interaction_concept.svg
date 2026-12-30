@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+<title id="title">Proposed galaxy exploration interface</title>
+<desc id="desc">Static wireframe showing permanent search, named Back and orbit focus, a quiet galaxy canvas, scale navigation and an information drawer with the real photo and basic facts.</desc>
+<defs>
+ <style>text{font-family:Arial,sans-serif;fill:#dce7f1} .muted{fill:#91a5b7} .small{font-size:13px} .body{font-size:16px} .button{fill:#172735;stroke:#354b5e} .line{stroke:#243b4c;fill:none} .cyan{fill:#8cddda}</style>
+ <radialGradient id="core"><stop stop-color="#f5e4bd" stop-opacity=".85"/><stop offset=".35" stop-color="#a9cad6" stop-opacity=".5"/><stop offset="1" stop-color="#8db5cb" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1440" height="900" fill="#070e16"/>
+<rect width="1440" height="92" fill="#101d29"/>
+<text x="24" y="33" font-size="19" font-weight="bold">STARMAPS</text><text x="155" y="33" class="body muted">/ Galaxies</text>
+<rect x="360" y="15" width="433" height="43" rx="8" class="button"/><text x="378" y="42" class="body">Search galaxies, names or catalogue IDs…</text><text x="750" y="42" class="small muted">⌘ F</text>
+<rect x="1058" y="15" width="172" height="40" rx="8" class="button"/><text x="1080" y="41" class="body cyan">Explore</text><text x="1151" y="41" class="small muted">Structure</text>
+<rect x="1245" y="15" width="82" height="40" rx="8" class="button"/><text x="1263" y="41" class="body">Layers</text><text x="1347" y="41" class="body muted">Help</text>
+<text x="24" y="78" class="small cyan">← Back to Local Group</text><text x="228" y="78" class="small">⌂ Milky Way</text><text x="385" y="78" class="small muted">Orbiting:</text><text x="450" y="78" class="small">Andromeda · M31</text>
+<text x="800" y="78" class="small muted">Width at focus: 180 kpc</text><text x="1048" y="78" class="small muted">Physical sizes</text><text x="1248" y="78" class="small cyan">Information ●</text>
+<path d="M0 690 L1040 401 M0 810 L1040 521 M0 570 L1040 281 M100 840 L1000 180 M380 840 L1040 356 M660 840 L1040 561" class="line" opacity=".55"/>
+<ellipse cx="520" cy="450" rx="203" ry="111" fill="url(#core)" transform="rotate(-28 520 450)"/>
+<g fill="#d5e0dc" opacity=".7">
+<circle cx="520" cy="450" r="3"/><circle cx="510" cy="458" r="2"/><circle cx="528" cy="439" r="2"/><circle cx="547" cy="434" r="2"/><circle cx="488" cy="467" r="1.7"/><circle cx="558" cy="426" r="1.7"/><circle cx="476" cy="475" r="1.5"/><circle cx="575" cy="419" r="1.5"/><circle cx="459" cy="480" r="1.5"/><circle cx="589" cy="410" r="1.4"/><circle cx="445" cy="488" r="1.2"/><circle cx="604" cy="403" r="1.2"/><circle cx="429" cy="496" r="1.2"/><circle cx="619" cy="392" r="1.1"/><circle cx="413" cy="500" r="1.1"/><circle cx="632" cy="387" r="1"/>
+</g>
+<circle cx="520" cy="450" r="20" fill="none" stroke="#8cddda" stroke-width="1.5"/>
+<path d="M547 453 L627 453" stroke="#688e9d"/><text x="640" y="458" font-size="20">Andromeda</text><text x="640" y="480" class="small muted">Photo-coloured light estimate</text>
+<circle cx="650" cy="372" r="3" fill="#a5b5c2"/><text x="662" y="376" class="small muted">M32</text>
+<circle cx="375" cy="548" r="3" fill="#a5b5c2"/><text x="387" y="552" class="small muted">M110</text>
+<rect x="24" y="119" width="341" height="50" rx="8" fill="#101d29" stroke="#354b5e"/><text x="40" y="140" class="small cyan">Focused on Andromeda</text><text x="40" y="159" class="small muted">Zoom out to return to your Local Group view</text>
+<path d="M938 149 L969 149 L958 140 M969 149 L958 158" stroke="#94bfc8" fill="none"/><text x="873" y="181" class="small muted">Milky Way ↗</text>
+<circle cx="968" cy="745" r="29" fill="#101d29" stroke="#354b5e"/><path d="M968 766 L968 721 M946 745 L989 745" stroke="#8199ad"/><text x="964" y="715" class="small">N</text>
+<text x="24" y="769" class="small muted">Camera: drag to orbit · Shift-drag to pan · scroll to zoom</text>
+<rect x="24" y="790" width="527" height="38" rx="8" fill="#101d29" stroke="#354b5e"/><text x="40" y="814" class="small muted">Milky Way</text><text x="139" y="814" class="small muted">Local Group</text><text x="258" y="814" class="small cyan">Galaxy inspection</text><text x="409" y="814" class="small muted">Nearby groups</text>
+<rect x="1040" y="92" width="400" height="748" fill="#101d29"/><path d="M1040 92 L1040 840" stroke="#354b5e"/>
+<text x="1064" y="132" font-size="26">Andromeda</text><text x="1400" y="130" font-size="22" class="muted">×</text>
+<text x="1064" y="158" class="body muted">M31 · NGC 224</text>
+<rect x="1064" y="178" width="350" height="65" rx="6" fill="#172735"/><text x="1077" y="201" class="body">Distance · Morphology · Diameter</text><text x="1077" y="226" class="small muted">Populate from selected record; label unknowns</text>
+<text x="1064" y="273" class="small cyan">REAL PHOTOGRAPH</text><text x="1230" y="273" class="small muted">MODEL &amp; EVIDENCE</text>
+<rect x="1064" y="288" width="350" height="211" rx="5" fill="#070e16" stroke="#354b5e" stroke-dasharray="5 5"/>
+<text x="1239" y="386" text-anchor="middle" class="body">Actual source photograph</text><text x="1239" y="410" text-anchor="middle" class="small muted">Preserve source colour and attribution</text>
+<text x="1064" y="526" class="small muted">Source credit · Open original ↗</text>
+<rect x="1064" y="547" width="350" height="86" rx="6" fill="#172735"/><text x="1077" y="570" class="body cyan">What this model represents</text><text x="1077" y="594" class="small">Measured centre · photo-constrained colour</text><text x="1077" y="615" class="small muted">Internal shape / depth: state evidence clearly</text>
+<rect x="1064" y="652" width="215" height="37" rx="6" class="button"/><text x="1077" y="676" class="small">Match photograph orientation</text>
+<text x="1064" y="721" class="body muted">▸ Measurements &amp; sources</text><text x="1064" y="754" class="body muted">▸ Alternative photographs</text>
+<text x="1064" y="808" class="small muted">Closing this panel retains galaxy focus.</text>
+<rect y="840" width="1440" height="60" fill="#172735"/><text x="24" y="864" class="small cyan">LAYOUT CONCEPT — not the running app</text><text x="24" y="886" class="small muted">Illustrative geometry only. Proposed hierarchy: find → approach → orbit/read → return to the same overview.</text>
+</svg>

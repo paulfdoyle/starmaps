@@ -1,0 +1,47 @@
+{
+  "format": "starmaps.weighted-density.v1",
+  "input": "All acquired model records and native N/k weights from one fully verified Preview; native point caps/budgets/core overlays do not affect density",
+  "units": {
+    "position": "pc",
+    "pixel_area": "kpc2",
+    "density": "estimated selected sources / kpc2",
+    "weights": "selected parent source counts"
+  },
+  "projection": "Orthographic camera plane about Galactic-centre reference, or explicit Sun focus; physical area normalization",
+  "column_half_depth_pc_default": 30000,
+  "raster": {
+    "width": 128,
+    "height": "Aspect-dependent integer, 32..192",
+    "smoothing": "None"
+  },
+  "distance_spread": {
+    "samples": 17,
+    "support": "Native ordered positive p16..p84",
+    "interpolation": "Piecewise linear in log distance through p16, median, p84; equal midpoint mass, renormalized within central interval",
+    "scope": "Interval illustration only; no reconstructed tails/posterior or density confidence interval"
+  },
+  "sensitivity": "abs(spread_weight - median_weight) / (spread_weight + median_weight); zero for empty/empty bins",
+  "coverage": {
+    "probes_per_column": 128,
+    "coordinates": "ICRS nested HEALPix nside 4 and original Sun-distance shells",
+    "accounted": "Any fully verified committed pair, including empty and earlier lower-quota pairs",
+    "fraction": "Midpoint estimate of accounted geometric column length among probes in selected distance domain; not source completeness",
+    "outside_value": -1,
+    "unknown_value": 0,
+    "display": "Separate registered overview and full Coverage mode; monochrome square-root scale; no full-field hatching or coverage division"
+  },
+  "holds": "Preserve unplaced rows/weights separately; do not redistribute their weights",
+  "refresh": "One background Rust calculation at a time; immutable verified source and coverage; stale view results discarded; invalid imports retain prior verified data",
+  "storage": "In-memory only; existing acquisition/snapshot caps and at least 10 GiB free retained",
+  "defaults": "Current remains startup catalogue; Stars remains the initial Galaxy mode; explicit Density selection available",
+  "presentation": {
+    "version": 2,
+    "raw_map": "Unchanged; scientific weights and bins remain separately available",
+    "smoothing": "Optional finite Gaussian sigma 0.85 native cells, radius 3; per-source normalization over supported destinations conserves visible weight",
+    "support": "Verified column probes or an original median/interval contribution; unsupported target gaps remain zero",
+    "interpolation": "Four-times supersampling; bilinear within support",
+    "palette": "Muted blue-grey to amber; asinh stretch factor 300",
+    "display_cap": "Positive displayed-bin 99.9th percentile divided by exposure 0.25..4, default 1; brighter values saturate visually only",
+    "density_effect": "Ratio of displayed median/spread maps, weighted brightness; original ratio available on hover"
+  }
+}

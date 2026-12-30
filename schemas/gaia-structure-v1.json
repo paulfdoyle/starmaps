@@ -1,0 +1,90 @@
+{
+  "format": "starmaps.gaia-structure-snapshot",
+  "version": 1,
+  "coordinate_frame": "ICRS",
+  "reference_epoch_jyear": 2017.5,
+  "epoch_scale": "TCB",
+  "stratification": {
+    "sky": "All 192 nested HEALPix level-2 cells; exact source_id intervals of width 2^55",
+    "distance_pc_edges": [
+      0,
+      300,
+      1000,
+      3000,
+      6000,
+      10000,
+      16000,
+      25000,
+      50000,
+      100001
+    ],
+    "parent_selection": "Positive native distance_gspphot; classprob_dsc_combmod_star >= 0.9",
+    "sampling": "First k by unique native random_index in each spatial stratum; k=min(population, quota)",
+    "default_quota": 4096,
+    "maximum_default_rows": 7077888,
+    "weights": "Retain population N, sample k, probability k/N and population weight N/k; not an extinction/completeness correction",
+    "default_coverage_quota": 256,
+    "default_pass_quotas": [
+      256,
+      1024,
+      4096
+    ],
+    "maximum_coverage_rows_without_existing_dense_strata": 442368,
+    "ordering": "Scheduler v4: active UWS job first; untouched bands and cells without stars; then unvisited pairs before enrichment; within tier recover cheap partial evidence and balance bands/cells; cooled failures may re-enter; all coverage before detail"
+  },
+  "distance": {
+    "source_table": "gaiadr4.ap_xp",
+    "native_field": "distance_gspphot",
+    "unit": "pc",
+    "method": "GSP-Phot single-star model; published median and 16th/84th percentiles",
+    "linkage": "Exact Gaia source IDs; AP and main medians must agree",
+    "approval": "No automatic precision-core approval; missing or inconsistent intervals retained for review; unknown distances stay sky-only"
+  },
+  "preservation": "Original main/AP VOTables, native selected fields, units, masks, descriptions, source table identities, model diagnostics and HTTP/query provenance; Parquet value/mask/metadata round trip",
+  "completeness": "All sky/distance strata accounted, including empty cells; stable before/after population counts; expected unique row counts; count-proven first-k random-rank prefix; exact complete AP membership; no duplicate source IDs across strata",
+  "access_path": "Bounded first-k random-rank search using a verified-prefix spacing hint and measured stratum population, with factor-two margin; hints change query cost only; expansion and independent prefix count remain mandatory",
+  "publication": "All strata at final target before immutable full publication; verified partial checkpoints available only as labelled Rust Galaxy preview",
+  "default_disk_limits": {
+    "source": "data/processed/planning/parallel_catalogue_budget.json; dynamic allocation at explicit configuration time",
+    "minimum_free_space_gib": 10,
+    "preview_cap_gib": 2
+  },
+  "partition_extensions": {
+    "sample_quota": "Optional per-version quota; absence means root legacy_quota_per_stratum if present, otherwise root quota_per_stratum",
+    "data_prefix": "Optional id-qNNNN file prefix, required with sample_quota; legacy absence means id",
+    "partition_history": "Prior committed versions; all evidence remains immutable",
+    "native_extension": "Fetch delta IDs only; require unchanged previous random prefix, population, field types/units/metadata; concatenate native tables and retain checksum-linked acquisition provenance",
+    "legacy_quota_per_stratum": "Optional original root quota retained when final target grows; old partition records and native files remain unchanged"
+  },
+  "service_recovery": {
+    "concurrency": 1,
+    "socket_timeout_seconds": 70,
+    "rapid_internal_retries": 0,
+    "diagnostics": "Request stage/query, bounded HTTP body, safe headers, elapsed time; no cookies or authorization",
+    "cooldown": "Per-pair exponential cooldown; respect Retry-After; global backoff for queue saturation, 429, or repeated failures",
+    "runner_budget": "Eight consecutive failures without verified progress by default; reset after new verified rows/strata",
+    "default_query_mode": "async",
+    "checkpoint": "Per-query fsynced ADQL/MAXREC/byte-cap/RUNID/job-URL journal; persist Location before following 303; at most one outstanding job; resume before another stratum",
+    "poll_interval_seconds": [
+      1,
+      10
+    ],
+    "wait_budget_seconds": 300,
+    "unknown_submission": "Stop without duplicate POST; adopt only a URL whose QUERY/RUNID/MAXREC match",
+    "result_promotion": "Fsync result and checksum journal before atomic native promotion; repair receipt gap from verified journal",
+    "evidence": "Immutable final job journal and bounded created/start/status descriptors included in per-partition file checksums",
+    "network_metric": "UWS operation count; redirected GET is included in its creation/start operation",
+    "rank_resume": "Replay saved rank bounds, including unfinished UWS journals, with exact NAME/ADQL/job URL before applying a changed performance hint",
+    "exact_id_timeout_split": "Only confirmed ABORTED Maximum execution time on exact-ID measurement/AP queries: durable hash-bound parent evidence and ID bisection plan before clearing pointer; serial resumable children; exact membership and identical metadata/units; no partial-result reuse; local assembly explicitly labelled in Parquet provenance"
+  },
+  "bulk_acquisition": {
+    "acquisition_route": "official_bulk_parquet_complete_cell (absent for legacy TAP partitions)",
+    "measurements": "Same 37-column main and 8-column AP native Parquet schema and id-qNNNN prefixes",
+    "counts": "Complete source/AP official file inventories, checksums, region tiling and summed per-file population counts; no synthetic TAP responses",
+    "prefix_proof": "Hash-linked native complete-cell candidate Parquet, containing min(4096,population) ordered random prefixes per range; Rust compares each published prefix against it",
+    "compatibility": "Updated Rust reader accepts both legacy TAP and explicit bulk evidence; restart the rebuilt viewer once",
+    "preservation": "Previous committed versions and bytes remain immutable; missing pairs precede enrichment; temporary consumed raw cache may be evicted after durable processing",
+    "limits": "Ongoing acquisition has no cumulative transfer cap; optional explicit bounded runs remain supported; 8 GiB raw cache and saved writer guard protect at least 10 GiB free",
+    "telemetry": "Local atomic transfer.json snapshots carry cumulative wire bytes, optional allowance (explicit null means no cap), recent monotonic-clock rate, planned/cell remaining transfer bytes and phase; app suppresses paused/stale/zero-rate ETAs without invalidating stars"
+  }
+}

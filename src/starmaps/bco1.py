@@ -4,7 +4,6 @@ import time
 import pandas as pd
 import numpy as np
 import random
-from skyfield.api import load
 import math
 from math import *
 from pathlib import Path
@@ -14,12 +13,17 @@ import re
 import warnings
 from numba import jit
 from numba import njit
-from astroquery.simbad import Simbad
 import ctypes
 from ctypes import wintypes
 import platform
 
-warnings.filterwarnings("ignore")
+from starmaps.catalog import load_catalog, sky_view_rotation
+from starmaps.viewer_catalogues import CATALOGUE_CHOICES, SIndex, ViewerCatalogues, DEFAULT_COLLECTION
+from starmaps.sky_camera import (
+    DEFAULT_SKY_FOV_DEG, SKY_DRAG_THRESHOLD_PX, mouse_look_rotation_vector,
+    sky_focal_length, sky_field_of_view, zoom_sky_fov,
+)
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data" / "processed"
@@ -30,7 +34,6 @@ LEGACY_DATA_FILE = REPO_ROOT / "datasets" / "star_database_colors.json"
 
 observerPOS = (0,0,1)
 output_dir = str(OUTPUT_DIR)
-global_timescale = load.timescale()
 pygame.font.init()
 menu_font = pygame.font.SysFont('Consolas', 14, bold=True)  # Replaced by refresh_ui_layout when HUD initializes
 # Slider parameters
@@ -63,7 +66,7 @@ repeat_interval = 100  # How fast the auto-repeat occurs (lower is faster)
 decrease_button_pos = (100, 800)  # Example position for decrease button (left arrow)
 increase_button_pos = (200, 800)  # Example position for increase button (right arrow)
 
-MENU_OPTIONS = ["Stars with Exoplanets", "Super Giant Stars", "Stars like our Sun", "All Stars"]
+MENU_OPTIONS = ["Stars with Exoplanets", "M-type Stars", "G-type Stars", "All Stars"]
 MENU_LEFT_MARGIN = 100
 MENU_TOP_MARGIN = 400
 MENU_BUTTON_WIDTH = 250
@@ -154,6 +157,9 @@ CONSTELLATION_CHOICES = [
     ("Aql", "Aquila"),
 ]
 CONSTELLATION_NAME_TO_ABBR = {name: abbr for abbr, name in CONSTELLATION_CHOICES if abbr}
+# A catalogue-independent comparison target. A centroid of surviving Gaia
+# members moves when very bright stars are absent from its selected product.
+CONSTELLATION_CENTERS = {'Ori': (84.0, -2.0)}
 CONSTELLATION_OVERRIDES = {
     "Ori": {
         # Belt + bright corners only
@@ -189,7 +195,7 @@ def mode_flags(mode):
 def brightness_mode_label(mode):
     labels = {
         "sun": "Mode: Sun Apparent",
-        "absolute_clamp": "Mode: Star Size",
+        "absolute_clamp": "Mode: Absolute Mag",
     }
     return labels.get(mode, "Mode: Sun Apparent")
 
@@ -242,18 +248,10 @@ def parse_constellation(raw_value, info_text):
         # Take trailing three-letter code if present
         letters = "".join([c for c in raw_value if c.isalpha()])
         if len(letters) >= 3:
-            abbr_candidate = letters[-3:].title()
-            if any(abbr_candidate.lower() == c.lower() for c, _ in CONSTELLATION_CHOICES):
-                abbr = abbr_candidate
-    if not abbr:
-        info = info_text or ""
-        for name, code in CONSTELLATION_NAME_TO_ABBR.items():
-            if name.lower() in info.lower():
-                abbr = code
-                break
+            abbr_candidate = letters[-3:]
+            abbr = next((c for c, _ in CONSTELLATION_CHOICES if c.lower() == abbr_candidate.lower()), '')
     if abbr and any(abbr.lower() == c.lower() for c, _ in CONSTELLATION_CHOICES):
-        # Normalize casing to Title (e.g., Ari, Tau)
-        return abbr[0].upper() + abbr[1:].lower()
+        return next(c for c, _ in CONSTELLATION_CHOICES if c.lower() == abbr.lower())
     return ""
 
 def cycle_constellation_index(current_index, delta):
@@ -299,10 +297,18 @@ def compute_ui_scale(screen_width, screen_height):
     return clamp_value(min(screen_width / 1280.0, screen_height / 720.0), 0.85, 1.2)
 
 def get_canvas_center(canvas):
+    if VIEW_MODE == 'sky':
+        return get_sky_viewport(canvas).center
     stored = UI_LAYOUT.get("canvas_center")
     if stored:
         return stored
     return (canvas.get_width() // 2, canvas.get_height() // 2)
+
+
+def get_sky_viewport(canvas):
+    if UI_LAYOUT.get('size') == canvas.get_size() and 'sky_viewport' in UI_LAYOUT:
+        return UI_LAYOUT['sky_viewport']
+    return canvas.get_rect()
 
 def refresh_ui_layout(screen_width, screen_height):
     global slider_x, slider_y, slider_width, slider_height, circle_y
@@ -325,9 +331,9 @@ def refresh_ui_layout(screen_width, screen_height):
     panel_x = int(16 * ui_scale)
     panel_y = int(16 * ui_scale)
     panel_w = int(300 * ui_scale)
-    panel_h = int(screen_height * 0.88)
+    panel_h = screen_height - 2 * panel_y
     padding = int(16 * ui_scale)
-    section_gap = int(14 * ui_scale)
+    section_gap = int(10 * ui_scale)
     control_gap = int(10 * ui_scale)
     brightness_button_size = int(34 * ui_scale)
 
@@ -336,8 +342,8 @@ def refresh_ui_layout(screen_width, screen_height):
     header_h = title_h + status_h + int(12 * ui_scale)
     content_x = panel_x + padding
     button_w = panel_w - 2 * padding
-    button_h = int(40 * ui_scale)
-    spacing = int(8 * ui_scale)
+    button_h = int(30 * ui_scale)
+    spacing = int(5 * ui_scale)
     value_inset = int(12 * ui_scale)
 
     arrow_button_width = 0
@@ -349,6 +355,17 @@ def refresh_ui_layout(screen_width, screen_height):
     SLIDER_HIT_PADDING = int(12 * ui_scale)
 
     y_cursor = panel_y + padding + header_h + section_gap
+
+    catalogue_label_pos = (content_x, y_cursor)
+    y_cursor += UI_FONTS['micro'].get_height() + int(6 * ui_scale)
+    source_gap = int(4 * ui_scale)
+    source_width = (button_w - 2 * source_gap) // 3
+    catalogue_rects = {name: pygame.Rect(content_x + i * (source_width + source_gap), y_cursor,
+                                         source_width, int(30 * ui_scale))
+                       for i, (name, _) in enumerate(CATALOGUE_CHOICES)}
+    y_cursor += int(34 * ui_scale)
+    catalogue_status_pos = (content_x, y_cursor)
+    y_cursor += UI_FONTS['micro'].get_height() + section_gap
 
     # Filters section
     filters_label_pos = (content_x, y_cursor)
@@ -434,12 +451,20 @@ def refresh_ui_layout(screen_width, screen_height):
         panel_rect.right + star_gutter + (screen_width - panel_rect.right - star_gutter) // 2,
         screen_height // 2,
     )
+    sky_left = panel_rect.right + star_gutter
+    sky_top = 24 + UI_FONTS['header'].get_height() + 4 + UI_FONTS['body'].get_height() + star_gutter
+    sky_viewport = pygame.Rect(sky_left, sky_top,
+                               max(1, screen_width - sky_left - star_gutter),
+                               max(1, screen_height - sky_top - star_gutter))
     exit_size = (int(124 * ui_scale), int(34 * ui_scale))
     exit_pos = (panel_x + panel_w - padding - exit_size[0], panel_y + padding)
 
     UI_LAYOUT.update(
         {
             "filters_label_pos": filters_label_pos,
+            "catalogue_label_pos": catalogue_label_pos,
+            "catalogue_rects": catalogue_rects,
+            "catalogue_status_pos": catalogue_status_pos,
             "constellation_label_pos": constellation_label_pos,
             "constellation_prev_pos": constellation_prev_pos,
             "constellation_next_pos": constellation_next_pos,
@@ -462,6 +487,7 @@ def refresh_ui_layout(screen_width, screen_height):
             "brightness_dec_pos": brightness_decrease_pos,
             "brightness_inc_pos": brightness_increase_pos,
             "canvas_center": canvas_center,
+            "sky_viewport": sky_viewport,
         }
     )
 
@@ -497,11 +523,11 @@ def build_ui_labels():
         "title": render_ui_text("BCO Star Map", UI_FONTS["header"], UI_STYLE["text"]),
         "filters": render_ui_text("Filters", UI_FONTS["section"], UI_STYLE["text_muted"]),
         "constellation": render_ui_text("Constellation", UI_FONTS["section"], UI_STYLE["text_muted"]),
-        "distance": render_ui_text("Distance (pc)", UI_FONTS["section"], UI_STYLE["text_muted"]),
+        "distance": render_ui_text("External radius (pc)", UI_FONTS["section"], UI_STYLE["text_muted"]),
         "brightness": render_ui_text("Brightness", UI_FONTS["section"], UI_STYLE["text_muted"]),
         "toggles": render_ui_text("Mode", UI_FONTS["section"], UI_STYLE["text_muted"]),
-        "help_1": render_ui_text("Use slider or +/- to adjust brightness", UI_FONTS["micro"], UI_STYLE["text"]),
-        "help_2": render_ui_text("Click a star to toggle info", UI_FONTS["micro"], UI_STYLE["text_muted"]),
+        "help_1": render_ui_text("N: view | H: center | R/T: brightness", UI_FONTS["micro"], UI_STYLE["text"]),
+        "help_2": render_ui_text("Sky: drag to look; wheel to zoom", UI_FONTS["micro"], UI_STYLE["text_muted"]),
     }
 
 def build_button_surface(text, width, height, border_color, text_color, fill_color=None):
@@ -614,34 +640,6 @@ def draw_hud_panel(surface):
         surface.blit(panel_surface, panel_rect.topleft)
 
 # These index constants are assignment order dependent. Change with caution
-class SIndex:
-    HIP = 0
-    MAGNITUDE = 1
-    RA_DEGREES = 2
-    DEC_DEGREES = 3
-    PARALLAX_MAS = 4
-    RA_MAS_PER_YEAR = 5
-    DEC_MAS_PER_YEAR = 6
-    DISTANCE_PARSECS = 7
-    ABS_MAG = 8
-    COLOR_K_R = 9
-    COLOR_K_G = 10
-    COLOR_K_B = 11
-    Dx = 12
-    Dy = 13
-    Dz = 14
-    GLON = 15
-    GLAT = 16
-    STAR_TYPE = 17
-    NUM_EXOs = 18
-    NAME = 19
-    DESCRIPTION = 20
-    CONSTELLATION = 21
-    LUM = 22
-    RAHRS = 23
-    EPOC = 24
-
-
 class CIndex:
     WHITE = (255, 255, 255)
     BLACK = (0, 0, 0)
@@ -883,40 +881,23 @@ def load_custom_star_data(json_file_path):
             'hip', 'mag', 'ra_decdeg', 'dec_decdeg', 'plx', 'pmra', 'pmdec', 'dist', 'absmag',
             'kR', 'kG', 'kB', 'x', 'y', 'z', "GLON", "GLAT","C","sy_pnum","proper","info","name_constellation","lum"
         ]
-        df = pd.read_json(json_file_path)
-        df = df[required_columns]
-        # print("1-->",df.iloc[0])
-
+        df = load_catalog(json_file_path)
+        print(f"Loaded {len(df)} stars ({df.attrs['sky_only_rows']} sky only); "
+              f"rejected {df.attrs['rejected_rows']} rows "
+              f"with missing/invalid astrometry or photometry; "
+              f"excluded {df.attrs['reference_markers']} reference markers")
+        catalog = df
+        df = df[required_columns].copy()
         df.columns = (
             'hip', 'magnitude', 'ra_degrees', 'dec_degrees', 'parallax_mas', 'ra_mas_per_year',
             'dec_mas_per_year', 'distance_parsecs', 'absolutem', 'kR', 'kG', 'kB', '3dx', '3dy', '3dz', "GLON", "GLAT", "StarType","NumExo","name","Description","Constellation","Lum"
         )
         # print("2-->",df.iloc[0])
 
-        # Remove samples with missing data to elimiate checks later
-        df = df.replace('', np.nan)
-
-        # # Identify rows with missing 'ra_degrees', 'dec_degrees', or 'magnitude' before removing them
-        # missing_values_df = df[df['ra_degrees'].isnull() | df['dec_degrees'].isnull() | df['magnitude'].isnull()]
-        # missing_hr_ids = missing_values_df['hr']
-
-        # # Save the missing HIP IDs to a text file
-        # missing_hr_ids.to_csv('data/processed/missing_stars.txt', index=False, header=False)
-
-        df.dropna(inplace=True)
-        glon = df['GLON'].to_numpy()
-        glat = df['GLAT'].to_numpy()
-        ra_deg, dec_deg = galactic_to_equatorial_proper(glon, glat)
-        df['ra_degrees'] = ra_deg
-        df['dec_degrees'] = dec_deg
-
-        l_rad = np.radians(glon)
-        b_rad = np.radians(glat)
-        dist = df['distance_parsecs'].to_numpy()
-        df['3dx'] = dist * np.cos(b_rad) * np.cos(l_rad)
-        df['3dy'] = dist * np.cos(b_rad) * np.sin(l_rad)
-        df['3dz'] = dist * np.sin(b_rad)
-        df = df.assign(ra_hours=df['ra_degrees'] / 15.0, epoch_year=2000)
+        df = df.assign(ra_hours=df['ra_degrees'] / 15.0, epoch_year=2000,
+                       sky_x=catalog.direction_x, sky_y=catalog.direction_y,
+                       sky_z=catalog.direction_z, hr=catalog.hr,
+                       magnitude_source=catalog.magnitude_source)
         # print("3-->",df.iloc[0])
 
         star_data_array = df.to_numpy()  # Convert DataFrame to NumPy array
@@ -1182,7 +1163,7 @@ def buildStarImageDB(screen_width):
 
 
 # Rotate object using quaternion
-def rotate_object(quaternion, axis, degrees):
+def rotate_object(quaternion, axis, degrees, view_mode='external'):
     angle = np.radians(degrees)
     if axis == 'x':
         delta_rotation = Quaternion(axis=[1, 0, 0], angle=angle)
@@ -1190,7 +1171,12 @@ def rotate_object(quaternion, axis, degrees):
         delta_rotation = Quaternion(axis=[0, 1, 0], angle=angle)
     elif axis == 'z':
         delta_rotation = Quaternion(axis=[0, 0, 1], angle=angle)
-    return quaternion * delta_rotation  # Quaternion multiplication is non-commutative
+    # This quaternion maps world directions into the view. Pre-multiplication
+    # turns about the current screen axes; post-multiplication rotates the map
+    # about fixed world axes, which remains useful in External view.
+    if view_mode == 'sky':
+        return (delta_rotation * quaternion).normalised
+    return quaternion * delta_rotation
 
 
 def perspective_projection(x, y, z, f):
@@ -1336,6 +1322,14 @@ def drawScreenUpdate(screen, canvas, bestHeight):
 
 def initialise_control_varaiables():
     control_vars = {
+        'view_mode': 'external',
+        'catalogue_id': 'legacy',
+        'catalogue_loading': False,
+        'sky_mag_limit': 6.5,
+        'sky_fov_deg': DEFAULT_SKY_FOV_DEG,
+        'sky_drag_start': None,
+        'sky_drag_last': None,
+        'sky_dragging': False,
         'draw_frame': True,
         'draw_labels': True,
         'draw_scale': True,
@@ -1482,11 +1476,36 @@ def update_sprites_positions(sprites, new_positions):
         sprite.set_position_3d(new_pos)
 
 
-@jit(nopython=True)
-def set_2d_position(pos_3d,scale,canvas_offset):
-    pos_2d = (pos_3d[0] * scale + canvas_offset[0],
-    pos_3d[1] * scale + canvas_offset[1])
-    return pos_2d
+VIEW_MODE = 'external'
+SKY_FOV_DEG = DEFAULT_SKY_FOV_DEG
+
+
+def project_sky_direction(pos_3d, focal, canvas_offset):
+    """Project a direction from the Sun, looking along +Z. Distance does not affect angle."""
+    x, y, z = pos_3d
+    length = math.sqrt(x*x + y*y + z*z)
+    if not math.isfinite(length) or length == 0 or z <= 0.01 * length:
+        return (-100000, -100000)
+    return (canvas_offset[0] + focal*x/z, canvas_offset[1] + focal*y/z)
+
+
+def set_2d_position(pos_3d, scale, canvas_offset):
+    if not all(math.isfinite(value) for value in pos_3d):
+        return (-100000, -100000)
+    if VIEW_MODE == 'sky':
+        viewport = get_sky_viewport(pygame.display.get_surface())
+        focal = sky_focal_length(viewport.size, SKY_FOV_DEG)
+        return project_sky_direction(pos_3d, focal, canvas_offset)
+    # The displayed sphere has radius ScreenScaler * half the canvas height.
+    # In scaled coordinates, the camera is three radii away on the -z axis.
+    radius = pygame.display.get_surface().get_height() * ScreenScaler / 2.0
+    camera_distance = 3.0 * radius
+    depth = camera_distance + pos_3d[2] * scale
+    if depth <= 0.01 * radius:
+        return (-100000, -100000)
+    factor = camera_distance / depth
+    return (pos_3d[0] * scale * factor + canvas_offset[0],
+            pos_3d[1] * scale * factor + canvas_offset[1])
 
 
 @jit(nopython=True)
@@ -1516,7 +1535,7 @@ def projection3D_to_2D (x, y, z,scale,canvas_center):
 
 class StarSprite(pygame.sprite.Sprite):
     def __init__(self, surface_array, start_pos, visibility, glon, glat, scale, canvas_center,
-                 parsecs, abs_mag, star_type_index, exo_planet_num, hr, hip, hd, visibility_radius,name,description, star_type_name, constellation_abbr=None, lum_value=None):
+                 parsecs, abs_mag, star_type_index, exo_planet_num, hr, hip, hd, visibility_radius,name,description, star_type_name, constellation_abbr=None, lum_value=None, apparent_mag=None, magnitude_source='', source_reference='', epoch_note='', is_reference_sun=False, colour_source=''):
         super().__init__()
         self.surface_array = surface_array  # Reference to external 2D list or array [magnitude][variant]
         self.variant = 0
@@ -1530,6 +1549,13 @@ class StarSprite(pygame.sprite.Sprite):
         self.image = self.surface_array[8][self.variant]  # use a default mag index
         self.rect = None
         self.Parsecs = parsecs  # Distance from observer (world frame)
+        self.DistanceKnown = math.isfinite(parsecs) and parsecs > 0
+        self.ApparentMag = apparent_mag
+        self.MagnitudeSource = magnitude_source
+        self.SourceReference = source_reference
+        self.EpochNote = epoch_note
+        self.ColourSource = colour_source
+        self.is_reference_sun = is_reference_sun
         self.ABS_Mag = abs_mag
         self.StarType = star_type_index
         self.StarTypeName = star_type_name
@@ -1551,13 +1577,13 @@ class StarSprite(pygame.sprite.Sprite):
         self.info = (
             self.NAME
             + "\nReference: "
-            + str(self.HIP)
+            + (self.SourceReference or str(self.HIP))
             + "\nStar Type: "
             + self.StarTypeName
             + "\nExoplanets: "
-            + str(self.ExoPlanetNum)
+            + (str(self.ExoPlanetNum) if math.isfinite(self.ExoPlanetNum) else 'Unknown (no crossmatch)')
             + "\nDistance to Sun: "
-            + f"{self.Parsecs:.2f} pc"
+            + (f"{self.Parsecs:.2f} pc" if self.DistanceKnown else 'Unknown (sky only)')
         )
         self.infoVisible = False
         self.info_surface = None
@@ -1608,12 +1634,27 @@ class StarSprite(pygame.sprite.Sprite):
         title_surface = title_font.render(title_text, True, accent_color)
 
         lines = []
-        lines.append(body_font.render(f"HIP {self.HIP} • {self.StarTypeName}", True, text_color))
-        lines.append(body_font.render(f"Distance: {self.Parsecs:.1f} pc", True, text_color))
-        lines.append(body_font.render(f"Abs mag: {self.ABS_Mag:.2f}", True, muted_color))
+        reference = self.SourceReference or (f'HR {int(self.HR)}' if math.isfinite(self.HR) and self.HR > 0 else f'HIP {self.HIP}')
+        lines.append(body_font.render(f"{reference} • {self.StarTypeName}", True, text_color))
+        distance_text = f'{self.Parsecs:.1f} pc' if self.DistanceKnown else 'Unknown (sky only)'
+        lines.append(body_font.render(f"Distance: {distance_text}", True, text_color))
+        if math.isfinite(self.ABS_Mag):
+            lines.append(body_font.render(f"Abs mag: {self.ABS_Mag:.2f}", True, muted_color))
+        if self.ApparentMag is not None:
+            lines.append(body_font.render(f"App mag: {self.ApparentMag:.2f}", True, muted_color))
+        if self.MagnitudeSource.startswith('HEASARC'):
+            lines.append(body_font.render('Photometry: HEASARC BSC5P', True, muted_color))
+        elif self.SourceReference:
+            lines.append(body_font.render(self.MagnitudeSource, True, muted_color))
+            lines.append(body_font.render(self.EpochNote, True, muted_color))
+            lines.append(body_font.render('No planet crossmatch', True, muted_color))
+        if self.ColourSource:
+            for line in wrap_text(self.ColourSource, body_font, max_text_width):
+                lines.append(body_font.render(line, True, muted_color))
         if self.ExoPlanetNum > 0:
             lines.append(body_font.render(f"Exoplanets: {self.ExoPlanetNum}", True, text_color))
         if self.Description and str(self.Description).strip().lower() not in ("nan", "none", ""):
+            lines.append(body_font.render('Unverified catalog note:', True, muted_color))
             for desc_line in wrap_text(str(self.Description).strip(), body_font, max_text_width):
                 lines.append(body_font.render(desc_line, True, muted_color))
 
@@ -1699,7 +1740,9 @@ class StarSprite(pygame.sprite.Sprite):
 
         self.pos_2d = set_2d_position(self.pos_3d, self.scale, self.canvas_center)
 
-        if recompute_mag and self.last_observer_pos != self.observerPOS:
+        if recompute_mag and not self.DistanceKnown and self.ApparentMag is not None:
+            self.magindex = get_index_from_magnitude(self.ApparentMag - MAG_OFFSET)
+        elif recompute_mag and self.last_observer_pos != self.observerPOS:
             if USE_ABSOLUTE_BRIGHTNESS:
                 dist = 10.0
             elif BRIGHTNESS_FROM_SUN:
@@ -1723,7 +1766,7 @@ class StarSprite(pygame.sprite.Sprite):
             self.last_observer_pos = self.observerPOS
 
         new_image = self.surface_array[self.magindex][self.variant]
-        if self.HIP in (0, 99998) or self.NAME.strip().lower() == "sun":
+        if self.is_reference_sun:
             # Keep the sun bright and avoid scaling/twinkle changes
             new_image = self.surface_array[0][0]
         if BRIGHTNESS_MODE == "absolute_clamp":
@@ -1743,7 +1786,7 @@ class StarSprite(pygame.sprite.Sprite):
             self.rect = self.image.get_rect(center=self.pos_2d)
         elif new_image is not self.image:
             # Preserve custom sizing for Sun if already scaled
-            if (self.HIP in (0, 99998) or self.NAME.strip().lower() == "sun") and self.image is not None:
+            if self.is_reference_sun and self.image is not None:
                 sun_w, sun_h = self.image.get_size()
                 new_image = pygame.transform.smoothscale(new_image, (sun_w, sun_h))
             self.image = new_image
@@ -1996,7 +2039,7 @@ def batch_create_frame_sprites(surfaces, positions,scale,canvas_centre,reference
 
 def generate_star_sprites(control_vars, canvas, canvas_set, star_data_np):
     canvas_center = get_canvas_center(canvas)
-    scale = control_vars['scale'] * ScreenScaler
+    scale = control_vars['scale']
     sprites = pygame.sprite.Group()
     star_points = []
     sprite_index_map = {}
@@ -2005,11 +2048,14 @@ def generate_star_sprites(control_vars, canvas, canvas_set, star_data_np):
     for idx, star in enumerate(star_data_np):
         hip_id = int(star[SIndex.HIP])  # Convert HIP ID to integer
         star_type_raw = int(star[SIndex.STAR_TYPE])
+        if len(star) > SIndex.COLOUR_PALETTE:
+            star_type_raw = int(star[SIndex.COLOUR_PALETTE])
         if star_type_raw < 0 or star_type_raw > max_star_type:
-            star_type_raw = 0
+            star_type_raw = 2  # neutral A-type palette for unknown spectra
         constellation_abbr = parse_constellation(star[SIndex.CONSTELLATION], star[SIndex.DESCRIPTION])
         lum_val = star[SIndex.LUM] if len(star) > SIndex.LUM else None
-        if not constellation_abbr:
+        if not constellation_abbr and (len(star) <= SIndex.SOURCE_REFERENCE or
+                                       str(star[SIndex.SOURCE_REFERENCE]).startswith('HIP ')):
             for code, hips in CONSTELLATION_OVERRIDES.items():
                 if hip_id in hips:
                     constellation_abbr = code
@@ -2024,17 +2070,22 @@ def generate_star_sprites(control_vars, canvas, canvas_set, star_data_np):
             canvas_center,
             star[SIndex.DISTANCE_PARSECS],
             star[SIndex.ABS_MAG],
-            star_type_raw,
+            int(star[SIndex.STAR_TYPE]),
             star[SIndex.NUM_EXOs],
-            0,
+            star[SIndex.HR],
             star[SIndex.HIP],
             0,
             control_vars['sphere'],
             star[SIndex.NAME],
             star[SIndex.DESCRIPTION],
-            get_star_description_by_index(star_type_raw),
+            get_star_description_by_index(star_type_raw) if 0 <= int(star[SIndex.STAR_TYPE]) <= max_star_type else 'Unknown',
             constellation_abbr,
             lum_val,
+            apparent_mag=float(star[SIndex.MAGNITUDE]),
+            magnitude_source=star[SIndex.MAGNITUDE_SOURCE],
+            source_reference=star[SIndex.SOURCE_REFERENCE] if len(star) > SIndex.SOURCE_REFERENCE else '',
+            epoch_note=star[SIndex.EPOCH_NOTE] if len(star) > SIndex.EPOCH_NOTE else '',
+            colour_source=star[SIndex.COLOUR_SOURCE] if len(star) > SIndex.COLOUR_SOURCE else '',
         )
         sprites.add(sprite)
         star_point = np.array([star[SIndex.Dx], star[SIndex.Dy], star[SIndex.Dz]])
@@ -2043,12 +2094,12 @@ def generate_star_sprites(control_vars, canvas, canvas_set, star_data_np):
         # Map HIP ID to the sprite
         sprite_index_map[hip_id] = sprite
 
-    star_points = np.array(star_points)
+    star_points = np.array(star_points, dtype=float).reshape(-1, 3)
     return star_points, sprites, sprite_index_map
 
 def generate_star_sprites_old(control_vars, canvas, canvas_set, star_data_np):
     canvas_center = get_canvas_center(canvas)
-    scale = control_vars['scale'] * ScreenScaler
+    scale = control_vars['scale']
     sprites = pygame.sprite.Group()
     print("Building star sprites..")
     star_points = []
@@ -2090,28 +2141,33 @@ def generate_star_sprites_old(control_vars, canvas, canvas_set, star_data_np):
 @profile
 @jit(nopython=True)
 def is_visible(position, visibility_radius):
-    return np.linalg.norm(position) <= visibility_radius
+    x, y, z = position
+    return (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)
+            and x*x + y*y + z*z <= visibility_radius * visibility_radius)
 
 @profile
-def update_visibility(sprites, visibility_radius, custom_sprites, option, filter_masks=None, dist_sq=None, sprite_list=None):
+def update_visibility(sprites, visibility_radius, custom_sprites, option, filter_masks=None, dist_sq=None, sprite_list=None, view_mode='external'):
     custom_sprites.empty()
 
     if filter_masks is None or dist_sq is None or sprite_list is None:
         for sprite in sprites:
+            if view_mode != 'sky' and not sprite.DistanceKnown:
+                continue
+            in_range = view_mode == 'sky' or sprite.Parsecs <= visibility_radius
             if option == 0:
                 if sprite.ExoPlanetNum > 0:  # exoplanet filter
-                    if is_visible(sprite.pos_3d, visibility_radius):
+                    if in_range:
                         custom_sprites.add(sprite)
             elif option == 1:
                 if sprite.StarType == 6:  # Large Reg Giants filter
-                    if is_visible(sprite.pos_3d, visibility_radius):
+                    if in_range:
                         custom_sprites.add(sprite)
             elif option == 2:
                 if sprite.StarType == 4:  # Earth Type Stars filter
-                    if is_visible(sprite.pos_3d, visibility_radius):
+                    if in_range:
                         custom_sprites.add(sprite)
             else:
-                if is_visible(sprite.pos_3d, visibility_radius):
+                if in_range:
                     custom_sprites.add(sprite)
         return custom_sprites, None
 
@@ -2125,10 +2181,12 @@ def update_visibility(sprites, visibility_radius, custom_sprites, option, filter
     else:
         base_mask = None
 
+    in_range = (np.ones(len(sprite_list), dtype=bool) if view_mode == 'sky'
+                else np.isfinite(dist_sq) & (dist_sq <= radius_sq))
     if base_mask is None:
-        visible_mask = dist_sq <= radius_sq
+        visible_mask = in_range
     else:
-        visible_mask = base_mask & (dist_sq <= radius_sq)
+        visible_mask = base_mask & in_range
 
     visible_indices = np.nonzero(visible_mask)[0]
     for idx in visible_indices:
@@ -2151,6 +2209,7 @@ def compute_magindices_for_indices(
     use_absolute=False,
     brightness_from_sun=False,
     brightness_mode="sun",
+    apparent_mags=None,
 ):
     if visible_indices is None or visible_indices.size == 0:
         return np.array([], dtype=int)
@@ -2182,7 +2241,10 @@ def compute_magindices_for_indices(
         falloff = clamp_value(parsecs / STAR_SIZE_BOOST_DISTANCE, 0.0, 1.0)
         auto_offset = STAR_SIZE_BOOST_MAX * (1.0 - falloff)
 
-    apparent = abs_mags[visible_indices] + 5 * (np.log10(effective_dist) - 1) - (brightness_offset + auto_offset)
+    if brightness_from_sun and apparent_mags is not None:
+        apparent = apparent_mags[visible_indices] - brightness_offset
+    else:
+        apparent = abs_mags[visible_indices] + 5 * (np.log10(effective_dist) - 1) - (brightness_offset + auto_offset)
 
     # Tone mapping for non-sun modes
     if brightness_mode == "absolute_clamp":
@@ -2310,7 +2372,7 @@ def draw_constellation_highlights(surface, sprites, active_abbr):
     for spr in sprites:
         if not getattr(spr, "ConstellationAbbr", ""):
             continue
-        if override_hips:
+        if override_hips and not getattr(spr, 'SourceReference', '').startswith('Gaia '):
             # Use explicit HIP list for this constellation
             try:
                 if int(spr.HIP) not in override_hips:
@@ -2380,7 +2442,7 @@ def find_star_by_position(sprites, x, y ):
 def generate_frame_sprites(control_vars,canvas):
     
     canvas_center = get_canvas_center(canvas)
-    scale = control_vars['scale']*ScreenScaler
+    scale = canvas.get_height() * ScreenScaler / 2.0
 
     frame_surfaces = create_circle_surfaces(CIndex.CYAN, 6 ) 
     frame_surfaces1 = create_circle_surfaces(CIndex.RED, 6)
@@ -2413,7 +2475,7 @@ def generate_frame_sprites(control_vars,canvas):
     all_frame_sprites_group.add(red_line_sprites_group.sprites())
     all_frame_sprites_group.add(green_circle_sprites_group1.sprites())
  #   all_frame_sprites_group.add(green_circle_sprites_group2.sprites())
-    all_frame_points = np.concatenate((all_frame_points1,line_x) )
+    all_frame_points = np.concatenate((all_frame_points1, line_x, points_circle_frame1))
 
     return all_frame_points, all_frame_sprites_group
 
@@ -2434,6 +2496,37 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
     global observerPOS, circle_x, circle_radius, INFO_HIT_ZONES
     max_index = max(0, control_vars.get('MaxParsecIndex', 1) - 1)
 
+    def cancel_sky_drag():
+        control_vars['sky_drag_start'] = None
+        control_vars['sky_drag_last'] = None
+        control_vars['sky_dragging'] = False
+
+    def update_observer_for_radius():
+        global observerPOS
+        depth = parsecs if control_vars.get('inspect_mode') and control_vars.get('view_mode') != 'sky' else 0
+        observerPOS = (0, 0, depth)
+        control_vars['Position'] = observerPOS
+
+    def apply_sky_drag(position):
+        nonlocal current_orientation, rotate
+        start = control_vars['sky_drag_start']
+        was_dragging = control_vars['sky_dragging']
+        if math.hypot(position[0] - start[0], position[1] - start[1]) >= SKY_DRAG_THRESHOLD_PX:
+            control_vars['sky_dragging'] = True
+        if control_vars['sky_dragging']:
+            previous = control_vars['sky_drag_last'] if was_dragging else start
+            delta = (position[0] - previous[0], position[1] - previous[1])
+            vector = mouse_look_rotation_vector(
+                delta, get_sky_viewport(pygame.display.get_surface()).size, control_vars['sky_fov_deg'])
+            angle = math.sqrt(sum(component * component for component in vector))
+            if angle:
+                # One camera-space rotation with no roll component, rather than
+                # an orbit or a sequence of world-axis rotations.
+                turn = Quaternion(axis=vector, angle=angle)
+                current_orientation = (turn * current_orientation).normalised
+                rotate = True
+        control_vars['sky_drag_last'] = position
+
     def apply_view_scale_change(delta):
         nonlocal parsecs, parsecs_changed
         view_index = max(0, min(max_index, control_vars['ViewScale'] + delta))
@@ -2441,9 +2534,7 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
             control_vars['ViewScale'] = view_index
             parsecs = get_pasec_from_index(view_index)
             control_vars['sphere'] = parsecs
-            if control_vars.get('inspect_mode'):
-                control_vars['Position'] = (0, 0, parsecs)
-                observerPOS = (0, 0, parsecs)
+            update_observer_for_radius()
             parsecs_changed = True
             slider_progress = 1 - (view_index / max_index) if max_index > 0 else 1
             circle_x = slider_x + slider_progress * slider_width
@@ -2457,12 +2548,36 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
         if event.type == pygame.QUIT:
             pygame.quit()
             return False, parsecs, current_orientation, rotate, scaled_mouse_x, scaled_mouse_y, clearInfo, parsecs_changed, mouse_held, last_repeat_time
+        if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWLEAVE):
+            cancel_sky_drag()
+            mouse_held = False
+            control_vars['dragging_distance'] = False
+            control_vars['dragging_brightness'] = False
+            scaled_mouse_x, scaled_mouse_y = None, None
+            continue
+        if event.type == pygame.MOUSEWHEEL and control_vars.get('view_mode') == 'sky':
+            if get_sky_viewport(pygame.display.get_surface()).collidepoint(pygame.mouse.get_pos()):
+                control_vars['sky_fov_deg'] = zoom_sky_fov(control_vars['sky_fov_deg'], event.y)
+                if event.y and control_vars['sky_drag_start'] is not None:
+                    control_vars['sky_dragging'] = True  # zoom while held is not a star click
+                rotate = True
         if event.type == pygame.MOUSEBUTTONDOWN:
             # Get the mouse position
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            mouse_x, mouse_y = getattr(event, 'pos', pygame.mouse.get_pos())
             if event.button == 1:
+                cancel_sky_drag()
+                control_vars['dragging_distance'] = False
+                control_vars['dragging_brightness'] = False
                 scaled_mouse_x = (mouse_x - x_offset) / canvas_scale
                 scaled_mouse_y = (mouse_y - y_offset) / canvas_scale
+                source_clicked = next((name for name, rect in UI_LAYOUT.get('catalogue_rects', {}).items()
+                                       if rect.collidepoint(mouse_x, mouse_y)), None)
+                if source_clicked:
+                    if not control_vars.get('catalogue_loading'):
+                        control_vars['catalogue_request'] = source_clicked
+                    scaled_mouse_x, scaled_mouse_y = None, None
+                    mouse_held = False
+                    continue
             if event.button == 1 and INFO_HIT_ZONES:
                 label_clicked = False
                 for rect, spr in list(INFO_HIT_ZONES):
@@ -2470,7 +2585,15 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
                         spr.setInfoVisible(False)
                         label_clicked = True
                 if label_clicked:
+                    scaled_mouse_x, scaled_mouse_y = None, None
                     continue
+            if (event.button == 1 and control_vars.get('view_mode') == 'sky'
+                    and get_sky_viewport(pygame.display.get_surface()).collidepoint(mouse_x, mouse_y)):
+                control_vars['sky_drag_start'] = (mouse_x, mouse_y)
+                control_vars['sky_drag_last'] = (mouse_x, mouse_y)
+                scaled_mouse_x, scaled_mouse_y = None, None
+                mouse_held = True
+                continue  # select a star on release only after ruling out a drag
             #control_vars, parsecs = menu.handle_mouse_click((scaled_mouse_x,scaled_mouse_y),control_vars, parsecs)
 
             if event.button in (4, 5):
@@ -2503,7 +2626,7 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
                     control_vars['MagOffset'] = clamp_mag_offset(control_vars['MagOffset'] + 1)
                     control_vars['brightness_changed'] = True
                     click_consumed = True
-                elif mode_button_rect.collidepoint(mouse_x, mouse_y):
+                elif mode_button_rect.collidepoint(mouse_x, mouse_y) and control_vars.get('view_mode') != 'sky':
                     control_vars['brightness_mode'] = cycle_brightness_mode(control_vars.get('brightness_mode', 'sun'), 1)
                     control_vars['brightness_from_sun'], use_absolute = mode_flags(control_vars['brightness_mode'])
                     control_vars['inspect_mode'] = use_absolute
@@ -2531,6 +2654,9 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
 
                 for index, rect in enumerate(menu_rects):
                     if rect.collidepoint(mouse_x, mouse_y):
+                        if not filter_menu_availability(control_vars)[index]:
+                            click_consumed = True
+                            break
                         if control_vars['filter_mode'] != index:
                             control_vars['filter_mode'] = index
                             parsecs_changed = True
@@ -2551,8 +2677,7 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
                     if control_vars['ViewScale'] != position_value:
                         control_vars['ViewScale'] = position_value
                         parsecs = get_pasec_from_index(control_vars['ViewScale'])
-                        control_vars['Position'] = (0, 0, parsecs)
-                        observerPOS = (0, 0, parsecs)
+                        update_observer_for_radius()
                         parsecs_changed = True
                     click_consumed = True
 
@@ -2574,6 +2699,27 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
                     scaled_mouse_x = (mouse_x - x_offset) / canvas_scale
                     scaled_mouse_y = (mouse_y - y_offset) / canvas_scale
 
+        if event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP) and control_vars['sky_drag_start'] is not None:
+            if event.type == pygame.MOUSEBUTTONUP and event.button != 1:
+                continue
+            position = getattr(event, 'pos', pygame.mouse.get_pos())
+            in_sky = (control_vars.get('view_mode') == 'sky'
+                      and get_sky_viewport(pygame.display.get_surface()).collidepoint(position))
+            held = event.type == pygame.MOUSEBUTTONUP or getattr(event, 'buttons', (1, 0, 0))[0]
+            scaled_mouse_x, scaled_mouse_y = None, None
+            if not in_sky or not held:
+                cancel_sky_drag()
+                mouse_held = False
+            else:
+                apply_sky_drag(position)
+                if event.type == pygame.MOUSEBUTTONUP:
+                    if not control_vars['sky_dragging']:
+                        scaled_mouse_x = (position[0] - x_offset) / canvas_scale
+                        scaled_mouse_y = (position[1] - y_offset) / canvas_scale
+                    cancel_sky_drag()
+                    mouse_held = False
+            continue
+
         if event.type == pygame.MOUSEMOTION and mouse_held:
             mouse_x, mouse_y = event.pos
             if control_vars.get('dragging_distance'):
@@ -2581,8 +2727,7 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
                 if control_vars['ViewScale'] != position_value:
                     control_vars['ViewScale'] = position_value
                     parsecs = get_pasec_from_index(control_vars['ViewScale'])
-                    control_vars['Position'] = (0, 0, parsecs)
-                    observerPOS = (0, 0, parsecs)
+                    update_observer_for_radius()
                     parsecs_changed = True
 
             if control_vars.get('dragging_brightness'):
@@ -2596,18 +2741,57 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
             mouse_held = False
             control_vars['dragging_distance'] = False
             control_vars['dragging_brightness'] = False
-            print ("Setting False")
 
  
         if event.type == pygame.KEYDOWN:
+
+            if event.key in (pygame.K_F1, pygame.K_F2, pygame.K_F3):
+                cancel_sky_drag()
+                mouse_held = False
+                if not control_vars.get('catalogue_loading'):
+                    control_vars['catalogue_request'] = dict(zip((pygame.K_F1, pygame.K_F2, pygame.K_F3),
+                                                               (name for name, _ in CATALOGUE_CHOICES)))[event.key]
+                scaled_mouse_x, scaled_mouse_y = None, None
+                continue
 
             if event.key == pygame.K_q or event.key == pygame.K_ESCAPE:
                 pygame.quit()
                 return False, parsecs, current_orientation, rotate, scaled_mouse_x, scaled_mouse_y, clearInfo, parsecs_changed, mouse_held, last_repeat_time
 
+            if event.key == pygame.K_h:
+                cancel_sky_drag()
+                mouse_held = False
+                control_vars['center_selection'] = True
+
+            if control_vars.get('view_mode') == 'sky':
+                look_keys = {pygame.K_UP: ('x', -1), pygame.K_DOWN: ('x', 1),
+                             pygame.K_LEFT: ('y', 1), pygame.K_RIGHT: ('y', -1)}
+                if event.key in look_keys:
+                    axis, degrees = look_keys[event.key]
+                    current_orientation = rotate_object(current_orientation, axis, degrees, 'sky')
+                    rotate = True
+                if event.key in (pygame.K_LEFTBRACKET, pygame.K_RIGHTBRACKET):
+                    steps = 1 if event.key == pygame.K_LEFTBRACKET else -1
+                    control_vars['sky_fov_deg'] = zoom_sky_fov(control_vars['sky_fov_deg'], steps)
+                    rotate = True
+                if event.key == pygame.K_BACKSLASH:
+                    control_vars['sky_fov_deg'] = DEFAULT_SKY_FOV_DEG
+                    rotate = True
+
+            if event.key == pygame.K_n:
+                cancel_sky_drag()
+                mouse_held = False
+                control_vars['view_mode'] = 'sky' if control_vars.get('view_mode', 'external') == 'external' else 'external'
+                if control_vars['view_mode'] == 'sky':
+                    control_vars['brightness_mode'] = 'sun'
+                    control_vars['MagOffset'] = MODE_BRIGHTNESS_PRESET['sun']
+                    control_vars['brightness_changed'] = True
+                rotate = True
+                parsecs_changed = True
+
             if event.key == pygame.K_m:
                 control_vars['MagType'] = "APP" if control_vars['MagType'] == "REL" else "REL"
-            if event.key == pygame.K_i:
+            if event.key == pygame.K_a and control_vars.get('view_mode') != 'sky':
                 control_vars['brightness_mode'] = cycle_brightness_mode(control_vars.get('brightness_mode', 'sun'), 1)
                 control_vars['brightness_from_sun'], use_absolute = mode_flags(control_vars['brightness_mode'])
                 control_vars['inspect_mode'] = use_absolute
@@ -2633,8 +2817,7 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
 
                 control_vars['ViewScale'] = key_to_scale[event.key]
                 parsecs = get_pasec_from_index(control_vars['ViewScale'])
-                control_vars['Position'] = (0, 0, parsecs)
-                observerPOS = (0, 0, parsecs)
+                update_observer_for_radius()
                 parsecs_changed = True
                 view_index = max(0, min(max_index, control_vars['ViewScale']))
                 slider_progress = 1 - (view_index / max_index) if max_index > 0 else 1
@@ -2663,23 +2846,25 @@ def handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotat
 
             if event.key == pygame.K_x:
                 rotate = True
-                current_orientation = rotate_object(current_orientation, 'x', 1)
+                current_orientation = rotate_object(current_orientation, 'x', 1, control_vars.get('view_mode', 'external'))
             if event.key == pygame.K_b:
                 rotate = True
-                current_orientation = rotate_object(current_orientation, 'x', -1)
+                current_orientation = rotate_object(current_orientation, 'x', -1, control_vars.get('view_mode', 'external'))
             if event.key == pygame.K_y:
                 rotate = True
-                current_orientation = rotate_object(current_orientation, 'y', 1)
+                current_orientation = rotate_object(current_orientation, 'y', 1, control_vars.get('view_mode', 'external'))
             if event.key == pygame.K_i:
                 rotate = True
-                current_orientation = rotate_object(current_orientation, 'y', -1)
+                current_orientation = rotate_object(current_orientation, 'y', -1, control_vars.get('view_mode', 'external'))
             if event.key == pygame.K_z:
                 rotate = True
-                current_orientation = rotate_object(current_orientation, 'z', 1)
+                current_orientation = rotate_object(current_orientation, 'z', 1, control_vars.get('view_mode', 'external'))
             if event.key == pygame.K_v:
                 rotate = True
-                current_orientation = rotate_object(current_orientation, 'z', -1)
+                current_orientation = rotate_object(current_orientation, 'z', -1, control_vars.get('view_mode', 'external'))
             if event.key == pygame.K_SPACE:
+                cancel_sky_drag()
+                mouse_held = False
                 rotate = True
                 current_orientation = Quaternion()  # Reset rotation
 
@@ -2784,7 +2969,13 @@ def build_menu_rects():
         for index in range(len(MENU_OPTIONS))
     ]
 
-def draw_futuristic_menu(screen, selected_index, menu_rects):
+
+def filter_menu_availability(controls):
+    return (controls.get('catalogue_id', 'legacy') == 'legacy',
+            controls.get('catalogue_spectra', controls.get('catalogue_id', 'legacy') == 'legacy'),
+            controls.get('catalogue_spectra', controls.get('catalogue_id', 'legacy') == 'legacy'), True)
+
+def draw_futuristic_menu(screen, selected_index, menu_rects, filters_available=True):
     """
     Draws a futuristic-looking menu on the right side of the screen with options.
     """
@@ -2806,10 +2997,37 @@ def draw_futuristic_menu(screen, selected_index, menu_rects):
             screen.blit(menu_surfaces[index][state], rect.topleft)
         else:
             draw_rounded_border_button(screen, option, rect, UI_STYLE["border"], is_hovered, is_selected)
+        enabled = filters_available if isinstance(filters_available, bool) else filters_available[index]
+        if not enabled and index != len(MENU_OPTIONS) - 1:
+            shade = pygame.Surface(rect.size, pygame.SRCALPHA)
+            shade.fill((0, 0, 0, 150))
+            screen.blit(shade, rect)
         if is_hovered:
             hovered_index = index
 
     return hovered_index
+
+
+def draw_catalogue_controls(canvas, catalogues):
+    canvas.blit(render_ui_text('Catalogue: F1 / F2 / F3', UI_FONTS['micro'], UI_STYLE['text_muted']),
+                UI_LAYOUT['catalogue_label_pos'])
+    for name, label in CATALOGUE_CHOICES:
+        rect = UI_LAYOUT['catalogue_rects'][name]
+        draw_toggle_button(canvas, rect, 'Bright stars' if name == 'legacy' else label,
+                           name == catalogues.active)
+    if catalogues.pending:
+        label = dict(CATALOGUE_CHOICES).get(catalogues.pending[0], catalogues.pending[0])
+        status = f'Loading {label}... current view retained'
+    elif catalogues.error:
+        status = 'Load failed; details in terminal'
+    elif catalogues.active == 'hipparcos-1997':
+        status = 'Native spectral colours; no planet data'
+    elif catalogues.active == 'gaia-dr4':
+        status = 'Native BP-RP colours; no spectra / planets'
+    else:
+        status = 'Bright star catalogue is the startup default'
+    canvas.blit(render_ui_text(status, UI_FONTS['micro'], UI_STYLE['text_muted']),
+                UI_LAYOUT['catalogue_status_pos'])
 
 
 def draw_exit_button(screen, rect):
@@ -2980,7 +3198,74 @@ def draw_toggle_button(screen, rect, text, active):
 
 
 @profile
-def main():
+def build_star_scene(control_vars, canvas, canvas_set, star_data_np):
+    """Build rendering objects for one catalogue scene, sharing the glyph atlas."""
+    canvas_center = get_canvas_center(canvas)
+    all_star_points, all_stars_sprites_group, sprite_index_mapnew = generate_star_sprites(control_vars, canvas, canvas_set, star_data_np)
+    sprite_list = list(all_stars_sprites_group)
+    sun_sprite = None
+    sun_index = None
+    if sun_sprite is None:
+        # Create a synthetic Sun sprite if not present in the dataset
+        surface_array = canvas_set[4] if len(canvas_set) > 4 else canvas_set[0]
+        sun_sprite = StarSprite(
+            surface_array,
+            (0, 0, 0),
+            True,
+            0.0,
+            0.0,
+            control_vars['scale'],
+            canvas_center,
+            0.1,
+            -26.0,
+            4,
+            0,
+            0,
+            99998,
+            0,
+            control_vars['sphere'],
+            "Sun",
+            "Reference Sun",
+            "Sun-like",
+            "Sol",
+            lum_value=1.0,
+            is_reference_sun=True,
+        )
+        base_img = sun_sprite.surface_array[0][0]
+        sun_sprite.image = pygame.transform.smoothscale(
+            base_img,
+            (
+                max(1, int(base_img.get_width() * SUN_SCALE_FACTOR)),
+                max(1, int(base_img.get_height() * SUN_SCALE_FACTOR)),
+            ),
+        )
+    anchor_sun_sprite(sun_sprite, canvas_center, control_vars['scale'])
+    constellation_masks = {}
+    for abbr, _ in CONSTELLATION_CHOICES:
+        if not abbr:
+            continue
+        mask = np.fromiter((spr.ConstellationAbbr == abbr for spr in sprite_list), dtype=bool, count=len(sprite_list))
+        if mask.any():
+            constellation_masks[abbr] = np.nonzero(mask)[0]
+    # Use the catalogue distance for radius membership. Rotating XYZ can move a
+    # boundary source a few ulps outside its exact source radius (e.g. 100 pc).
+    dist_sq = np.square(star_data_np[:, SIndex.DISTANCE_PARSECS].astype(float))
+    xy_sq = np.einsum('ij,ij->i', all_star_points[:, :2], all_star_points[:, :2])
+    z_vals = all_star_points[:, 2]
+    all_sky_directions = star_data_np[:, SIndex.SKY_X:SIndex.SKY_Z + 1].astype(float)
+    apparent_mags = star_data_np[:, SIndex.MAGNITUDE].astype(float)
+    abs_mags = np.fromiter((sprite.ABS_Mag for sprite in sprite_list), dtype=float, count=len(sprite_list))
+    lum_vals = np.fromiter((sprite.Lum for sprite in sprite_list), dtype=float, count=len(sprite_list))
+    exo_mask = np.fromiter((sprite.ExoPlanetNum > 0 for sprite in sprite_list), dtype=bool, count=len(sprite_list))
+    giant_mask = np.fromiter((sprite.StarType == 6 for sprite in sprite_list), dtype=bool, count=len(sprite_list))
+    sun_mask = np.fromiter((sprite.StarType == 4 for sprite in sprite_list), dtype=bool, count=len(sprite_list))
+    filter_masks = {"exo": exo_mask, "giant": giant_mask, "sun": sun_mask}
+    return (all_star_points, all_stars_sprites_group, sprite_list, sun_sprite, sun_index, constellation_masks, dist_sq, xy_sq, z_vals, all_sky_directions, apparent_mags, abs_mags, lum_vals, filter_masks)
+
+
+def main(catalogue="legacy", view="external", max_stars=20000, collection=DEFAULT_COLLECTION):
+    if view not in ('external', 'sky') or max_stars < 1:
+        raise ValueError('Choose external or sky and a positive max_stars')
      # Initialise Pygame and the Screen for primary display, setting Height and Width to the Height of the canvas
     # bestHeight is set as the width and height of the display screen
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -2993,7 +3278,9 @@ def main():
     canvas = screen
     global circle_x, circle_radius  # Declare them as global
     global observerPOS
-    global MAG_OFFSET, NORMALIZE_BRIGHTNESS, AUTO_NORMALIZE_FAR, USE_ABSOLUTE_BRIGHTNESS, BRIGHTNESS_FROM_SUN, BRIGHTNESS_MODE
+    global MAG_OFFSET, NORMALIZE_BRIGHTNESS, AUTO_NORMALIZE_FAR, USE_ABSOLUTE_BRIGHTNESS, BRIGHTNESS_FROM_SUN, BRIGHTNESS_MODE, VIEW_MODE, SKY_FOV_DEG
+    VIEW_MODE = view
+    SKY_FOV_DEG = DEFAULT_SKY_FOV_DEG
 
     quit_button_rect = pygame.Rect(UI_LAYOUT["exit_pos"], UI_LAYOUT["exit_size"])
     brightness_dec_rect = pygame.Rect(UI_LAYOUT["brightness_dec_pos"], (UI_LAYOUT["brightness_button_size"], UI_LAYOUT["brightness_button_size"]))
@@ -3010,9 +3297,10 @@ def main():
 
     # Initialise variables used to control the user experience
     control_vars = initialise_control_varaiables()
+    control_vars['view_mode'] = view
     control_vars['brightness_from_sun'], use_absolute = mode_flags(control_vars.get('brightness_mode', 'sun'))
     control_vars['inspect_mode'] = use_absolute
-    control_vars['scale'] = (canvas_width//2) / control_vars['ViewScale']
+    control_vars['scale'] = screen.get_height() * ScreenScaler / (2 * get_pasec_from_index(control_vars['ViewScale']))
     control_vars['MaxParsecIndex'] = len(index_parsecs)
     parsecs = get_pasec_from_index(control_vars['ViewScale'])     
     observerPOS = (0, 0, 0)
@@ -3035,7 +3323,7 @@ def main():
 
 
     canvas_center = get_canvas_center(canvas)
-    scale = control_vars['scale'] * ScreenScaler
+    scale = control_vars['scale']
 
     # Load the data from the JSOPN file 
     canvas_set = buildStarImageDB(canvas.get_width())
@@ -3049,86 +3337,19 @@ def main():
         pygame.quit()
         return
 
+    catalogues = ViewerCatalogues(star_data_np, collection=collection, max_stars=max_stars)
+    catalogues.request(catalogue)
+    scene_key = catalogues.scene_key(view, parsecs)
+    catalogue_scene = catalogues.scene(view, parsecs)
+    reported_error = ''
+
     # Now create all of the sprites for the wire-frame and the points for rotation
     all_frame_points, all_frame_sprites_group = generate_frame_sprites(control_vars,canvas)
    
     # Now create all of the sprites for the stars 
     #all_star_points, all_stars_sprites_group = generate_star_sprites(control_vars,canvas, canvas_set,star_data_np)
 
-    all_star_points, all_stars_sprites_group, sprite_index_mapnew = generate_star_sprites(control_vars, canvas, canvas_set, star_data_np)
-    sprite_list = list(all_stars_sprites_group)
-    sun_sprite = None
-    sun_index = None
-    for i, spr in enumerate(sprite_list):
-        if (hasattr(spr, "HIP") and spr.HIP in (0, 99998)) or spr.NAME.strip().lower() == "sun":
-            sun_sprite = spr
-            sun_index = i
-            base_img = sun_sprite.surface_array[0][0]
-            sun_sprite.image = pygame.transform.smoothscale(
-                base_img,
-                (
-                    max(1, int(base_img.get_width() * SUN_SCALE_FACTOR)),
-                    max(1, int(base_img.get_height() * SUN_SCALE_FACTOR)),
-                ),
-            )
-            break
-    if sun_sprite is None:
-        # Create a synthetic Sun sprite if not present in the dataset
-        surface_array = canvas_set[4] if len(canvas_set) > 4 else canvas_set[0]
-        sun_sprite = StarSprite(
-            surface_array,
-            (0, 0, 0),
-            True,
-            0.0,
-            0.0,
-            control_vars['scale'],
-            canvas_center,
-            0.1,
-            -26.0,
-            4,
-            0,
-            0,
-            99998,
-            0,
-            control_vars['sphere'] * ScreenScaler,
-            "Sun",
-            "Reference Sun",
-            "Sun-like",
-            "Sol",
-            lum_value=1.0,
-        )
-        base_img = sun_sprite.surface_array[0][0]
-        sun_sprite.image = pygame.transform.smoothscale(
-            base_img,
-            (
-                max(1, int(base_img.get_width() * SUN_SCALE_FACTOR)),
-                max(1, int(base_img.get_height() * SUN_SCALE_FACTOR)),
-            ),
-        )
-    anchor_sun_sprite(sun_sprite, canvas_center, control_vars['scale'])
-    constellation_masks = {}
-    for abbr, _ in CONSTELLATION_CHOICES:
-        if not abbr:
-            continue
-        mask = np.fromiter((spr.ConstellationAbbr == abbr for spr in sprite_list), dtype=bool, count=len(sprite_list))
-        if mask.any():
-            constellation_masks[abbr] = np.nonzero(mask)[0]
-    dist_sq = np.einsum('ij,ij->i', all_star_points, all_star_points)
-    xy_sq = np.einsum('ij,ij->i', all_star_points[:, :2], all_star_points[:, :2])
-    z_vals = all_star_points[:, 2]
-    abs_mags = np.fromiter((sprite.ABS_Mag for sprite in sprite_list), dtype=float, count=len(sprite_list))
-    lum_vals = np.fromiter((sprite.Lum for sprite in sprite_list), dtype=float, count=len(sprite_list))
-    exo_mask = np.fromiter((sprite.ExoPlanetNum > 0 for sprite in sprite_list), dtype=bool, count=len(sprite_list))
-    giant_mask = np.fromiter((sprite.StarType == 6 for sprite in sprite_list), dtype=bool, count=len(sprite_list))
-    sun_mask = np.fromiter((sprite.StarType == 4 for sprite in sprite_list), dtype=bool, count=len(sprite_list))
-    filter_masks = {"exo": exo_mask, "giant": giant_mask, "sun": sun_mask}
-    
-    hip_id = 102098.0  # Example HIP ID
-    hip_id_int = int(hip_id)  # Convert to integer before lookup 
-    if hip_id_int in sprite_index_mapnew:
-        star_sprite = sprite_index_mapnew[hip_id_int]
-        print (star_sprite.NAME)
-        star_sprite.setInfoVisible(True)
+    (all_star_points, all_stars_sprites_group, sprite_list, sun_sprite, sun_index, constellation_masks, dist_sq, xy_sq, z_vals, all_sky_directions, apparent_mags, abs_mags, lum_vals, filter_masks) = build_star_scene(control_vars, canvas, canvas_set, star_data_np)
 
     # Main loop, required variables for testing
     print("Starting simulation")
@@ -3157,6 +3378,7 @@ def main():
         "frame_total": 0.0,
         "count": 0,
         "frames": 0,
+        "total_frames": 0,
         "last_report": pygame.time.get_ticks(),
     }
 
@@ -3180,6 +3402,10 @@ def main():
 
     while running:
         clock.tick(FPS)
+        if catalogues.pending:
+            # Arrow's many small conversions need the GIL between native calls.
+            # Give the reader an uninterrupted slice while keeping input live.
+            time.sleep(0.02)
         if PROFILE_UI:
             frame_start = time.perf_counter()
             ui_time = 0.0
@@ -3206,6 +3432,76 @@ def main():
 
         # check for key input
         running, parsecs, current_orientation,rotated,mouse_x,mouse_y,clearInfo, parsecs_changed, mouse_held,last_repeat_time = handle_events(control_vars, key_to_scale, parsecs, current_orientation,rotated,x_offset,y_offset,canvas_scale,parsecs_changed, brightness_dec_rect, brightness_inc_rect,constellation_prev_rect,constellation_next_rect, mouse_held,last_repeat_time, quit_button_rect, menu_rects, mode_button_rect, sun_toggle_rect)
+        if not running:
+            break
+        requested = control_vars.pop('catalogue_request', None)
+        if requested:
+            catalogues.request(requested)
+        catalogues.poll()
+        control_vars['catalogue_loading'] = catalogues.pending is not None
+        next_scene_key = catalogues.scene_key(control_vars['view_mode'], parsecs)
+        if next_scene_key != scene_key:
+            try:
+                next_scene = catalogues.scene(control_vars['view_mode'], parsecs)
+                next_objects = build_star_scene(control_vars, canvas, canvas_set, next_scene.rows)
+            except Exception as exc:
+                # The last usable source remains active if a candidate cannot be rendered.
+                catalogues.active = scene_key[0]
+                catalogues.error = f'Unable to prepare catalogue scene: {exc}'
+            else:
+                catalogue_scene = next_scene
+                star_data_np = next_scene.rows
+                (all_star_points, all_stars_sprites_group, sprite_list, sun_sprite, sun_index,
+                 constellation_masks, dist_sq, xy_sq, z_vals, all_sky_directions, apparent_mags,
+                 abs_mags, lum_vals, filter_masks) = next_objects
+                scene_key = next_scene_key
+                control_vars['catalogue_id'] = catalogues.active
+                control_vars['catalogue_spectra'] = bool(np.any(star_data_np[:, SIndex.STAR_TYPE].astype(float) >= 0))
+                control_vars['filter_mode'] = len(MENU_OPTIONS) - 1
+                control_vars['sky_drag_start'] = None
+                control_vars['sky_drag_last'] = None
+                control_vars['sky_dragging'] = False
+                control_vars['dragging_distance'] = False
+                control_vars['dragging_brightness'] = False
+                mouse_held = False
+                mouse_x, mouse_y = None, None
+                infoSpriteGroup = CustomSpriteGroup()
+                custom_visible_star_sprites = CustomSpriteGroup()
+                INFO_HIT_ZONES.clear()
+                visible_indices = np.array([], dtype=int)
+                visible_magindices = np.array([], dtype=int)
+                parsecs_changed = rotated = True
+                print(f'Catalogue: {next_scene.label} | {control_vars["view_mode"]} | '
+                      f'{len(star_data_np):,}/{next_scene.eligible:,} scene rows | '
+                      f'native {next_scene.band} | {next_scene.epoch}')
+        if catalogues.error and catalogues.error != reported_error:
+            print(f'Catalogue load failed; keeping {catalogues.active}: {catalogues.error}')
+        reported_error = catalogues.error
+        if control_vars.pop('center_selection', False):
+            abbr = control_vars.get('constellation_abbr') or 'Ori'
+            hips = CONSTELLATION_OVERRIDES.get(abbr) if catalogues.active != 'gaia-dr4' else None
+            target_indices = [i for i, spr in enumerate(sprite_list)
+                              if (int(spr.HIP) in hips if hips else spr.ConstellationAbbr == abbr)]
+            if abbr in CONSTELLATION_CENTERS:
+                target_ra, target_dec = CONSTELLATION_CENTERS[abbr]
+                current_orientation = Quaternion(matrix=sky_view_rotation(target_ra, target_dec))
+                rotated = True
+            elif target_indices:
+                ra = np.radians(star_data_np[target_indices, SIndex.RA_DEGREES].astype(float))
+                dec = np.radians(star_data_np[target_indices, SIndex.DEC_DEGREES].astype(float))
+                direction = np.mean(np.column_stack((np.cos(dec) * np.cos(ra),
+                                                     np.cos(dec) * np.sin(ra), np.sin(dec))), axis=0)
+                target_ra, target_dec = cartesian_to_ra_dec(*direction)
+                current_orientation = Quaternion(matrix=sky_view_rotation(target_ra, target_dec))
+                rotated = True
+        VIEW_MODE = control_vars.get('view_mode', 'external')
+        SKY_FOV_DEG = control_vars['sky_fov_deg']
+        if VIEW_MODE == 'sky':
+            observerPOS = (0, 0, 0)
+            control_vars['Position'] = observerPOS
+            if control_vars['brightness_mode'] != 'sun':
+                control_vars['brightness_mode'] = 'sun'
+                control_vars['brightness_changed'] = True
         MAG_OFFSET = control_vars['MagOffset']
         NORMALIZE_BRIGHTNESS = control_vars.get('normalize_brightness', False)
         AUTO_NORMALIZE_FAR = control_vars.get('auto_normalize_far', False)
@@ -3218,7 +3514,7 @@ def main():
             if PROFILE_UI:
                 ui_start = time.perf_counter()
 
-            star_clip_rect = UI_LAYOUT.get("star_clip_rect")
+            star_clip_rect = get_sky_viewport(canvas) if VIEW_MODE == 'sky' else UI_LAYOUT.get("star_clip_rect")
             if star_clip_rect:
                 canvas.set_clip(star_clip_rect)
 
@@ -3228,14 +3524,17 @@ def main():
         
             # Required in case the canvas resizes
             #
-            control_vars['scale'] = (canvas_width//2) / parsecs
+            control_vars['scale'] = canvas.get_height() * ScreenScaler / (2.0 * parsecs)
             control_vars['sphere'] = parsecs
             canvas_center = get_canvas_center(canvas)
             if sun_sprite is not None:
                 anchor_sun_sprite(sun_sprite, canvas_center, control_vars['scale'])
             # Rotate the galactic center star
 
-            if control_vars['draw_frame']:
+            if control_vars['draw_frame'] and VIEW_MODE != 'sky':
+                for frame_sprite in all_frame_sprites_group:
+                    frame_sprite.scale = canvas.get_height() * ScreenScaler / 2.0
+                    frame_sprite.canvas_offset = canvas_center
                 update_sprites_positions(all_frame_sprites_group, rotate_points_numba(all_frame_points,q_np))
                 all_frame_sprites_group.draw(canvas)
 
@@ -3245,7 +3544,7 @@ def main():
             # custom_visible_star_sprites = update_visibility(all_stars_sprites_group,control_vars['sphere']*ScreenScaler)
 
             selected_filter = control_vars['filter_mode']
-            draw_futuristic_menu(canvas, selected_filter, menu_rects)
+            draw_futuristic_menu(canvas, selected_filter, menu_rects, filter_menu_availability(control_vars))
             draw_exit_button(canvas, quit_button_rect)
             draw_distance_slider(canvas, circle_x, circle_radius, active=control_vars.get('dragging_distance'))
             draw_brightness_slider(canvas, control_vars['MagOffset'], active=control_vars.get('dragging_brightness'))
@@ -3259,18 +3558,23 @@ def main():
             if parsecs_changed:
                 custom_visible_star_sprites, visible_indices = update_visibility(
                     all_stars_sprites_group,
-                    control_vars['sphere'] * ScreenScaler,
+                    float('inf') if VIEW_MODE == 'sky' else control_vars['sphere'],
                     custom_visible_star_sprites,
                     selected_filter,
                     filter_masks,
                     dist_sq,
                     sprite_list,
+                    view_mode=VIEW_MODE,
                 )
+                if VIEW_MODE == 'sky':
+                    too_faint = visible_indices[apparent_mags[visible_indices] > control_vars['sky_mag_limit']]
+                    custom_visible_star_sprites.remove([sprite_list[i] for i in too_faint])
+                    visible_indices = visible_indices[apparent_mags[visible_indices] <= control_vars['sky_mag_limit']]
                 if sun_index is not None and visible_indices.size:
                     visible_indices = visible_indices[visible_indices != sun_index]
-                    if not control_vars.get('show_sun', True) and sun_sprite is not None and sun_sprite in custom_visible_star_sprites:
+                    if (VIEW_MODE == 'sky' or not control_vars.get('show_sun', True)) and sun_sprite is not None and sun_sprite in custom_visible_star_sprites:
                         custom_visible_star_sprites.remove(sun_sprite)
-                    elif control_vars.get('show_sun', True) and sun_sprite is not None and sun_sprite not in custom_visible_star_sprites:
+                    elif VIEW_MODE != 'sky' and control_vars.get('show_sun', True) and sun_sprite is not None and sun_sprite not in custom_visible_star_sprites:
                         custom_visible_star_sprites.add(sun_sprite)
                 visible_magindices = compute_magindices_for_indices(
                     visible_indices,
@@ -3287,6 +3591,7 @@ def main():
                     use_absolute=not control_vars.get('brightness_from_sun', True),
                     brightness_from_sun=control_vars.get('brightness_from_sun', True),
                     brightness_mode=control_vars.get('brightness_mode', 'sun'),
+                    apparent_mags=apparent_mags,
                 )
                 last_observer_pos = observerPOS
                 parsecs_changed = False
@@ -3307,6 +3612,7 @@ def main():
                     use_absolute=not control_vars.get('brightness_from_sun', True),
                     brightness_from_sun=control_vars.get('brightness_from_sun', True),
                     brightness_mode=control_vars.get('brightness_mode', 'sun'),
+                    apparent_mags=apparent_mags,
                 )
                 last_observer_pos = observerPOS
             if control_vars['brightness_changed'] or control_vars['MagOffset'] != last_mag_offset:
@@ -3325,6 +3631,7 @@ def main():
                     use_absolute=not control_vars.get('brightness_from_sun', True),
                     brightness_from_sun=control_vars.get('brightness_from_sun', True),
                     brightness_mode=control_vars.get('brightness_mode', 'sun'),
+                    apparent_mags=apparent_mags,
                 )
                 last_mag_offset = control_vars['MagOffset']
                 control_vars['brightness_changed'] = False
@@ -3332,7 +3639,7 @@ def main():
 
             # Ensure Sun visibility matches the toggle by adding/removing from the draw group
             if sun_sprite is not None:
-                if control_vars.get('show_sun', True):
+                if VIEW_MODE != 'sky' and control_vars.get('show_sun', True):
                     if sun_sprite not in custom_visible_star_sprites:
                         custom_visible_star_sprites.add(sun_sprite)
                 else:
@@ -3357,15 +3664,19 @@ def main():
                         use_absolute=not control_vars.get('brightness_from_sun', True),
                         brightness_from_sun=control_vars.get('brightness_from_sun', True),
                     brightness_mode=control_vars.get('brightness_mode', 'sun'),
+                    apparent_mags=apparent_mags,
                 )
                 last_observer_pos = observerPOS
-            rotated_points = rotate_points_numba(all_star_points[visible_indices], q_np)
+            projection_points = all_sky_directions if VIEW_MODE == 'sky' else all_star_points
+            rotated_points = rotate_points_numba(projection_points[visible_indices], q_np)
             for idx, new_position, magindex in zip(visible_indices, rotated_points, visible_magindices):
+                sprite_list[idx].canvas_center = canvas_center
                 sprite_list[idx].set_position_3d(new_position, control_vars['scale'], observerPOS, magindex)
         rotated = False
 
         # Step 2b: Twinkle update (visible sprites only, throttled)
-        update_twinkle_for_visible(sprite_list, visible_indices)
+        if VIEW_MODE != 'sky':
+            update_twinkle_for_visible(sprite_list, visible_indices)
 
 
 
@@ -3388,7 +3699,8 @@ def main():
             clearInfo = False
         if mouse_x is not None and mouse_y is not None:
             panel_rect = UI_LAYOUT.get("panel_rect")
-            if panel_rect and panel_rect.collidepoint(mouse_x, mouse_y):
+            if ((panel_rect and panel_rect.collidepoint(mouse_x, mouse_y))
+                    or (VIEW_MODE == 'sky' and not get_sky_viewport(canvas).collidepoint(mouse_x, mouse_y))):
                 pass  # ignore HUD clicks for star info
             else:
                 infoSpriteGroup = find_star_by_position(custom_visible_star_sprites, mouse_x, mouse_y)
@@ -3417,14 +3729,15 @@ def main():
 
         # Draw HUD after stars so the panel masks the wireframe/points
         draw_hud_panel(canvas)
-        draw_futuristic_menu(canvas, selected_filter, menu_rects)
+        draw_futuristic_menu(canvas, selected_filter, menu_rects, filter_menu_availability(control_vars))
+        draw_catalogue_controls(canvas, catalogues)
         draw_exit_button(canvas, quit_button_rect)
         draw_constellation_controls(canvas, control_vars, constellation_prev_rect, constellation_next_rect, UI_LAYOUT["constellation_value_pos"])
         draw_distance_slider(canvas, circle_x, circle_radius, active=control_vars.get('dragging_distance'))
         draw_brightness_slider(canvas, control_vars['MagOffset'], active=control_vars.get('dragging_brightness'))
         draw_brightness_buttons(canvas, brightness_dec_rect, brightness_inc_rect)
         draw_toggle_button(canvas, mode_button_rect, brightness_mode_label(control_vars.get('brightness_mode', 'sun')), control_vars.get('brightness_mode', 'sun') == 'sun')
-        draw_toggle_button(canvas, sun_toggle_rect, "Show Sun", control_vars.get('show_sun', True))
+        draw_toggle_button(canvas, sun_toggle_rect, "Sun (external)" if VIEW_MODE == "sky" else "Show Sun", VIEW_MODE != 'sky' and control_vars.get('show_sun', True))
         flash_until = control_vars.get('sun_toggle_flash_until', 0)
         now_ms = pygame.time.get_ticks()
         if flash_until and flash_until > now_ms:
@@ -3433,6 +3746,28 @@ def main():
         if PROFILE_UI:
             ui_time += time.perf_counter() - ui_start
 
+        panel_rect = UI_LAYOUT.get('panel_rect')
+        view_x = panel_rect.right + 24 if panel_rect else 12
+        view_y = 24
+        if VIEW_MODE == 'sky':
+            horizontal_fov, vertical_fov = sky_field_of_view(get_sky_viewport(canvas).size, SKY_FOV_DEG)
+            view_text = f'Sun sky | FOV {horizontal_fov:.0f} x {vertical_fov:.0f} deg | N: external'
+        else:
+            view_text = 'External  |  N: Sun sky'
+        canvas.blit(render_ui_text(view_text, UI_FONTS['header'], UI_STYLE['text']), (view_x, view_y))
+        if VIEW_MODE == 'sky':
+            sky_count = np.count_nonzero(np.isfinite(apparent_mags) & (apparent_mags <= control_vars['sky_mag_limit']))
+            selection_note = f'{catalogue_scene.band} <= 6.5 | {sky_count:,} sky records; filters apply'
+        elif catalogues.active == 'legacy':
+            count = np.count_nonzero(np.isfinite(dist_sq) & (dist_sq <= parsecs ** 2))
+            selection_note = f'{count:,} within {parsecs:g} pc'
+        else:
+            selection_note = f'{len(star_data_np):,}/{catalogue_scene.eligible:,} within {parsecs:g} pc'
+            if catalogue_scene.capped:
+                selection_note += f' (brightest {catalogue_scene.band}; display cap)'
+        note = f'{catalogue_scene.label} | native {catalogue_scene.band} | {catalogue_scene.epoch} | {selection_note}'
+        canvas.blit(render_ui_text(note, UI_FONTS['body'], UI_STYLE['text_muted']),
+                    (view_x, view_y + UI_FONTS['header'].get_height() + 4))
         pygame.display.flip()
         if PROFILE_UI:
             frame_end = time.perf_counter()
@@ -3440,6 +3775,7 @@ def main():
             profile_state["frame_total"] += (frame_end - frame_start) * 1000
             profile_state["count"] += 1
             profile_state["frames"] += 1
+            profile_state["total_frames"] += 1
             now_ms = pygame.time.get_ticks()
             if now_ms - profile_state["last_report"] >= PROFILE_INTERVAL_MS:
                 avg_ui = profile_state["ui_total"] / profile_state["count"]
@@ -3450,15 +3786,14 @@ def main():
                 profile_state["count"] = 0
                 profile_state["frames"] = 0
                 profile_state["last_report"] = now_ms
-            if PROFILE_MAX_FRAMES and profile_state["frames"] >= PROFILE_MAX_FRAMES:
+            if PROFILE_MAX_FRAMES and profile_state["total_frames"] >= PROFILE_MAX_FRAMES:
                 if profile_state["count"]:
                     avg_ui = profile_state["ui_total"] / profile_state["count"]
                     avg_frame = profile_state["frame_total"] / profile_state["count"]
                     print(f"[UI profile] final avg ui {avg_ui:.2f} ms | avg frame {avg_frame:.2f} ms | samples {profile_state['count']}")
                 running = False
 
-        else:
-            print("Ending simulation")
+    catalogues.close()
     pygame.quit()
 
 if __name__ == "__main__":

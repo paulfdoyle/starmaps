@@ -1,0 +1,18 @@
+[workspace]
+members = ["crates/starmaps-core", "crates/starmaps-catalog", "crates/starmaps-app", "crates/starmaps-db"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1"
+arrow-array = "=60.2.0"
+arrow-schema = "=60.2.0"
+arrow-ipc = { version = "=60.2.0", features = ["zstd"] }
+parquet = { version = "=60.2.0", default-features = false, features = ["arrow", "snap", "zstd"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+tempfile = "3"

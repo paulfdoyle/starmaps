@@ -1,0 +1,27 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const origin=process.env.ATLAS_ORIGIN||'http://127.0.0.1:8774',out=path.resolve(__dirname,'../../datasets/galaxy_atlas/verification');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.ATLAS_BROWSER_EXECUTABLE,args:['--enable-webgl','--use-gl=angle','--use-angle='+(process.env.ATLAS_BROWSER_ANGLE||'swiftshader'),'--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1360,height:900}});page.setDefaultTimeout(120000);const report={checks:[],errors:[],samples:[]};page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
+ const state=()=>page.evaluate(()=>structuredClone(marsJourneyState));
+ const seek=d=>page.locator('#mj-distance-slider').evaluate((e,d)=>{e.value=d;e.dispatchEvent(new Event('input',{bubbles:true}));},d);
+ try{
+  await page.goto(origin+'/?explorer=journeys&mission=curiosity&stereo-site=curiosity-sol0335-s8d132&journey-view=surface');await page.waitForFunction(()=>window.marsJourneyState?.ready&&marsJourneyState.stereo.traversal.alpha>.5);await page.locator('[data-surface="detail"]').uncheck();
+  let s=await state();assert.ok(s.stereo.sites>20);assert.ok(s.stereo.traversal.tiles.some(t=>t.revision==='pds-navcam-fused-v2'));assert.equal(s.stereo.traversal.recorded_scenery,true);
+  await seek(1040);await page.waitForTimeout(2000);await page.screenshot({path:path.join(out,'mars-fused-curiosity-surface.png')});
+  await page.locator('#mj-photo-context').uncheck();await page.waitForFunction(()=>!marsJourneyState.stereo.traversal.recorded_scenery);await page.locator('#mj-photo-context').check();
+  await page.locator('summary').filter({hasText:'Surface reconstruction'}).click();await page.locator('#mj-strict-stereo').check();await page.waitForFunction(()=>marsJourneyState.stereo.traversal.short_gap_reconstruction===false);await page.screenshot({path:path.join(out,'mars-fused-curiosity-strict.png')});await page.locator('#mj-strict-stereo').uncheck();
+  await seek(1010);await page.locator('#mj-speed').selectOption('10');await page.locator('#mj-play').click();await page.waitForFunction(()=>marsJourneyState.playing);
+  const until=Date.now()+65000;let last=null,maxTurn=0;
+  while((s=await state()).distance_m<1235&&Date.now()<until){assert.equal(s.playing,true);assert.equal(s.stereo.visit,null);const t=s.stereo.traversal;report.samples.push({d:s.distance_m,measured:!!t.measured_at_rover,displayed:!!t.display_at_rover,alpha:t.alpha,tiles:t.tiles.map(x=>x.id)});if(last){let dot=Math.abs(last.reduce((n,x,i)=>n+x*s.camera_quaternion[i],0));maxTurn=Math.max(maxTurn,2*Math.acos(Math.min(1,dot)));}last=s.camera_quaternion;await page.waitForTimeout(100);}
+  assert.ok(s.distance_m>=1235);await page.locator('#mj-pause-look').click();await page.waitForFunction(()=>!marsJourneyState.playing);
+  const n=report.samples.length,observed=report.samples.filter(x=>x.measured).length/n,display=report.samples.filter(x=>x.displayed).length/n,ids=new Set(report.samples.flatMap(x=>x.tiles));
+  // Missing stereo remains missing; this corridor is not a continuous DTM.
+  assert.ok(observed>.2);assert.ok(display>=observed);assert.ok(display>.3);assert.ok(ids.size>=3);assert.ok(report.samples.some(x=>x.tiles.length===2));assert.ok(maxTurn<.9);
+  report.coverage={route_start_m:1010,route_end_m:s.distance_m,measured_fraction:observed,display_fraction:display,stations:[...ids],max_camera_turn_per_sample_rad:maxTurn};report.checks.push('Recorded cursor advances across several adjacent stereo stations without a timed stop; two patches overlap without duplicate surface drawing');report.checks.push('Measured and reconstructed support are audited separately; camera stays continuous across handovers');
+  await page.locator('#mj-mission').selectOption('perseverance');await page.waitForFunction(()=>marsJourneyState.ready&&marsJourneyState.mission==='perseverance');assert.ok((await state()).stereo.sites>30);await page.locator('#mj-stereo-site').selectOption({label:'Sol 116 · 0.74 km · 40 m patch'});await page.locator('#mj-follow').click();await page.locator('#mj-surface').click();await seek(745);await page.waitForFunction(()=>marsJourneyState.stereo.traversal.loaded==='Sol0116'&&marsJourneyState.stereo.traversal.alpha>.5&&marsJourneyState.camera_ground_clearance_m<2.5);await page.waitForTimeout(1500);assert.equal((await state()).stereo.traversal.rover_visible,false);await page.screenshot({path:path.join(out,'mars-expanded-perseverance-colour.png')});report.checks.push('A newly indexed colour Perseverance reconstruction loads through the same detailed 50 m renderer');
+  assert.deepEqual(report.errors,[]);report.ok=true;
+ }catch(error){report.ok=false;report.failure=error.stack;report.state=await state().catch(()=>null);await page.screenshot({path:path.join(out,'mars-expanded-failure.png')}).catch(()=>{});}
+ await browser.close();fs.writeFileSync(path.join(out,'mars-expanded-browser-report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({ok:report.ok,checks:report.checks,coverage:report.coverage,errors:report.errors,failure:report.failure,state:report.ok?undefined:report.state},null,2));if(!report.ok)process.exitCode=1;
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2,7 +2,24 @@
 
 **Status:** Proposed architecture and research roadmap  
 **Companion documents:** [Programme roadmap](STARMAP_PROGRAMME_ROADMAP.md) · [Interstellar Dust Integration Plan](STARMAP_DUST_INTEGRATION_PLAN.md) · [Solar System, Space Exploration and Education](STARMAP_SOLAR_SYSTEM_AND_EDUCATION_PLAN.md)  
+
+**Local implementation update (2026-12-29):** HECATE/NED-LVS/GLADE+ positions,
+linked SGA imagery, integrated navigation, nearby regions, dataset controls,
+spatial LOD and bounded caches already exist. HECATE radial velocities and the
+CF4gp reconstructed velocity field also exist; the CF4 individual-distance
+catalogue is a different product. Common cosmological distances, native
+controlled catalogue comparison, evidence export and validated density/group
+products are not complete. The owner-selected next work is the
+[galaxy science delivery plan](STARMAP_GALAXY_SCIENCE_DELIVERY_PLAN.md), grounded
+in the [current app review](STARMAP_CURRENT_APP_REVIEW.md). The phases below are
+long-term scope, not instructions to reimplement the existing map or immediately
+download another large survey.
 **Catalogue reference date:** December 2026
+
+**Experience hierarchy:** follow the [visual exploration and learning plan](STARMAP_EXPERIENCE_DELIVERY_PLAN.md).
+Lead with the scene, reveal short explanations in context, and put quantitative
+source/quality/export controls behind an explicit request. The detailed domain
+requirements below remain intact; they are not a default-screen control list.
 
 ## 1. Objective
 
@@ -29,7 +46,7 @@ Each level should use the most appropriate scientific datasets and coordinate co
 | Catalogue | Approximate size | Role |
 |---|---:|---|
 | Gaia DR4 | 2 billion main-catalogue sources | Stellar astrometry within the Milky Way and nearby resolved populations |
-| Cosmicflows-4 | 55,877 galaxies | Redshift-independent distance estimates and local galaxy flows |
+| Cosmicflows-4 individual distances | Approximately 55,900 catalogue entries; pin the exact acquired release/count | Independent-distance evidence; separate from the already integrated grouped velocity-field reconstruction |
 | NED Local Volume Sample | 2 million objects | Curated positions and distances out to 1,000 Mpc |
 | GLADE+ | 22.5 million galaxies | Broad composite galaxy coverage, plus approximately 750,000 quasars |
 | DESI DR1 | 13 million galaxies | Spectroscopic redshifts; also around 1.55 million quasars |
@@ -38,6 +55,13 @@ Each level should use the most appropriate scientific datasets and coordinate co
 | IllustrisTNG | Simulation datasets | Statistical models of galaxies, gas, dark matter and cosmic structure |
 
 The Euclid DR1-Foundation release of 12 November 2026 covers approximately 1,900 square degrees (4.6% of the entire sky; about 14% of its planned survey footprint). Its total release volume is approximately 1.7 PB, including imaging and other products. Downloading the entire release is not necessary for StarMap. Not all galaxy detections have reliable spectroscopic redshifts.
+
+Check product availability against the pinned release rather than the survey
+name alone. ESA's [Foundation explanatory supplement](https://euclid.esac.esa.int/dr/dr1/expsup/)
+separates released images/catalogues/redshifts from later precision shape,
+selection-function and cluster products. The existing app's retained Gaia
+projection is likewise not interchangeable with every native product or a
+blanket quality selection from the full release.
 
 These catalogues overlap: their object counts must not be added together as if all sources were unique. Sky coverage, distance completeness, classification quality and selection bias differ between surveys.
 

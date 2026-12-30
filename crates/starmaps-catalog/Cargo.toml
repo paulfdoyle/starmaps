@@ -1,0 +1,20 @@
+[package]
+name = "starmaps-catalog"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+starmaps-core = { path = "../starmaps-core" }
+anyhow.workspace = true
+arrow-array.workspace = true
+arrow-schema.workspace = true
+arrow-ipc.workspace = true
+parquet.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+base64 = "=0.23.1"
+quick-xml = "=0.41.0"
+fs2 = "=0.4.3"

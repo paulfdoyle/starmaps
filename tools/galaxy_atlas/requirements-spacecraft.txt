@@ -1,0 +1,7 @@
+# Optional acquisition/baking tools; runtime consumes the shipped bounded assets.
+trimesh==5.2.6
+fast-simplification==0.2.0
+DracoPy==2.2.0
+scipy==1.18.1
+spiceypy==8.4.0
+# astropy, numpy, Pillow, sgp4 and beautifulsoup4 use the project's existing venv.

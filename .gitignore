@@ -1,0 +1,13 @@
+.venv
+__pycache__/
+*.py[cod]
+.DS_Store
+/target/
+/datasets
+/data/raw/*
+/data/processed/*
+/.tmp/
+
+# Atlas review records live under the external datasets/galaxy_atlas tree.
+/tools/galaxy_atlas/reviewed_image_qa.json
+/tools/galaxy_atlas/reviewed_survey_preferences.json
